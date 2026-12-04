@@ -441,3 +441,55 @@ $('in-st').textContent=`Triangular: ${fmt(2*pk,2)} V pico a pico (fórmula: 1 V 
 ['in-c','in-f'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv)}}
 }
 </script>"""
+
+W['c16'] = r"""<style>#lab-wg .out strong{white-space:normal;font-size:19px;line-height:1.2}</style><div class="lab sim" id="lab-wg"><h4>Simulador de guía de onda</h4><p class="why">Elige la forma, el tamaño, el material y la frecuencia. Ves qué modos pasan, cuánto pierde por metro, la longitud de onda adentro y dónde poner la puntita del coaxial. La animación es el campo eléctrico del primer modo visto desde arriba: la onda entra por la izquierda.</p>
+<div class="grid">
+<label>Forma<select id="wg-s"><option value="r">Rectangular</option><option value="c">Circular (tubo, lata)</option></select></label>
+<label>Guía estándar<select id="wg-std"><option value="">— a mano —</option><option value="109.22,54.61">WR-430</option><option value="86.36,43.18">WR-340</option><option value="72.14,34.04">WR-284</option><option value="47.55,22.15">WR-187</option><option value="34.85,15.8">WR-137</option><option value="22.86,10.16" selected>WR-90</option><option value="15.8,7.9">WR-62</option><option value="10.67,4.32">WR-42</option><option value="7.11,3.56">WR-28</option></select></label>
+<label><span id="wg-al">Lado ancho a (mm)</span><input id="wg-a" type="number" value="22.86" step="0.01" min="1"></label>
+<label id="wg-bl">Lado corto b (mm)<input id="wg-b" type="number" value="10.16" step="0.01" min="0.5"></label>
+<label>Material de las paredes<select id="wg-m"><option value="6.30e7">Plata (6.30×10⁷ S/m)</option><option value="5.80e7" selected>Cobre (5.80×10⁷ S/m)</option><option value="4.10e7">Oro (4.10×10⁷ S/m)</option><option value="3.77e7">Aluminio puro (3.77×10⁷ S/m)</option><option value="1.50e7">Latón (≈1.5×10⁷ S/m) [sin verificar]</option><option value="1.40e6">Acero inoxidable (≈1.4×10⁶ S/m) [sin verificar]</option></select></label>
+<label>Relleno<select id="wg-d"><option value="1,0">Aire</option><option value="2.1,0.0002">PTFE (εr 2.1, tan δ 0.0002)</option></select></label>
+<label>Frecuencia <b id="wg-fv"></b><input id="wg-f" type="range" min="8" max="10.7" step="0.001" value="10"></label>
+<label>Largo del tramo (m)<input id="wg-L" type="number" value="1" step="0.1" min="0.01"></label>
+</div>
+<canvas id="wg-cv" style="height:170px;margin-top:10px"></canvas>
+<div class="out"><div><span>Estado</span><strong id="wg-st"></strong></div><div><span>Corte del primer modo</span><strong id="wg-fc"></strong></div><div><span>Banda de un solo modo</span><strong id="wg-sb"></strong></div><div><span>λ adentro (λg)</span><strong id="wg-lg"></strong></div><div><span>Pérdida</span><strong id="wg-at"></strong></div><div><span>Profundidad de piel</span><strong id="wg-sk"></strong></div></div>
+<p class="steps" id="wg-modes"></p><p class="steps" id="wg-pr"></p>
+<p class="steps">Fórmulas (Pozar, <i>Microwave Engineering</i>, 4.ª ed., cap. 3). Corte: rectangular f<sub>c,mn</sub> = c/(2√εr)·√((m/a)² + (n/b)²); circular f<sub>c</sub> = p·c/(2π r √εr), con p = 1.841 (TE11), 2.405 (TM01), 3.054 (TE21), 3.832 (TE01 y TM11). λg = λ/√(1 − (fc/f)²), con λ medida dentro del relleno. Pérdida en las paredes del modo TE10: α = Rs(2bπ² + a³k²)/(a³ b β k η), con Rs = √(π f μ0 / σ). En el TE11 circular: α = Rs(kc² + k²/(p² − 1))/(a k η β). En el relleno: α = k² tan δ/(2β). Abajo del corte la onda no avanza: decae 8.686·√(kc² − k²) dB por metro. Comprobación: WR-90 de cobre a 10 GHz da 0.108 dB/m.</p>
+<script>{
+const $=id=>document.getElementById(id),fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('es-MX',{maximumFractionDigits:d}):'—';
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+const C=299792458,MU=4e-7*Math.PI,ETA0=376.730;const cv=$('wg-cv'),c=cv.getContext('2d');let t=0,S=null;
+const fit=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;c.setTransform(d,0,0,d,0,0)};new ResizeObserver(fit).observe(cv);fit();
+const ff=f=>f>=1e9?fmt(f/1e9,3)+' GHz':fmt(f/1e6,1)+' MHz';
+function modes(sh,a,b,er){const s=C/(2*Math.sqrt(er)),L=[];
+ if(sh==='r'){for(let m=0;m<=3;m++)for(let n=0;n<=3;n++){if(!m&&!n)continue;const fc=s*Math.hypot(m/a,n/b);if(m&&n)L.push(['TE'+m+n+' y TM'+m+n,fc]);else L.push(['TE'+m+n,fc])}}
+ else{const r=a/2;[['TE11',1.8412],['TM01',2.4049],['TE21',3.0542],['TE01 y TM11',3.8317],['TE31',4.2012]].forEach(([n,p])=>L.push([n,p*C/(2*Math.PI*r*Math.sqrt(er))]))}
+ return L.sort((x,y)=>x[1]-y[1]).slice(0,5)}
+function calc(){const sh=$('wg-s').value,a=+$('wg-a').value/1000,b=+$('wg-b').value/1000,sg=+$('wg-m').value,[er,td]=$('wg-d').value.split(',').map(Number),f=10**+$('wg-f').value,Lm=+$('wg-L').value;
+ const M=modes(sh,a,b,er),fc=M[0][1],f2=M[1][1],k=2*Math.PI*f*Math.sqrt(er)/C,kc=2*Math.PI*fc*Math.sqrt(er)/C,eta=ETA0/Math.sqrt(er),Rs=Math.sqrt(Math.PI*f*MU/sg),sk=1/Math.sqrt(Math.PI*f*MU*sg);
+ let beta=null,al=null,dec=null;if(f>fc){beta=Math.sqrt(k*k-kc*kc);let ac;if(sh==='r')ac=Rs*(2*b*Math.PI**2+a**3*k*k)/(a**3*b*beta*k*eta);else{const r=a/2,p=1.8412;ac=Rs*(kc*kc+k*k/(p*p-1))/(r*k*eta*beta)}al=(ac+k*k*td/(2*beta))*8.686}else dec=8.686*Math.sqrt(kc*kc-k*k);
+ const lg=beta?2*Math.PI/beta:Infinity,l0=C/f;
+ S={sh,a,b,f,fc,beta,dec,lg};
+ $('wg-fv').textContent=ff(f);$('wg-fc').textContent=M[0][0]+': '+ff(fc);$('wg-sb').textContent=ff(fc)+' a '+ff(f2);
+ const n=M.filter(m=>m[1]<f).length;$('wg-st').textContent=!beta?'no pasa (abajo del corte)':n>1?`pasan ${n} modos: mala señal`:'pasa, un solo modo';
+ $('wg-lg').textContent=beta?fmt(lg*1000,1)+' mm':'—';$('wg-at').textContent=beta?fmt(al,3)+' dB/m · '+fmt(al*Lm,2)+' dB en '+fmt(Lm,2)+' m':fmt(dec/100,1)+' dB por cm (se apaga)';
+ $('wg-sk').textContent=fmt(sk*1e6,2)+' µm';
+ $('wg-modes').textContent='Primeros modos y su corte: '+M.map(m=>`${m[0]} ${ff(m[1])}${m[1]<f?' (pasa)':''}`).join(' · ')+'. Para trabajar bien, quédate entre 1.25 y 1.9 veces el corte del primer modo: más abajo pierde mucho y la onda va lenta; más arriba aparece el segundo modo.';
+ $('wg-pr').textContent=beta?`Transición desde coaxial: cierra un extremo con una tapa de metal. Pon la puntita (el pin central del conector, sin malla) a λg/4 = ${fmt(lg/4*1000,1)} mm de la tapa, ${sh==='r'?'en el centro del lado ancho, ':''}entrando unos λ/4 = ${fmt(l0/4/Math.sqrt(er)*1000,1)} mm para empezar [regla práctica, sin verificar], y ajusta el largo midiendo S11. La malla del conector va soldada a la pared. Las paredes deben tener metal de por lo menos unas 3 a 5 profundidades de piel (${fmt(5*sk*1e6,1)} µm) [regla práctica, sin verificar]; por eso un plateado delgado basta y por eso una superficie rugosa pierde más.`:'Abajo del corte no se puede usar: agranda la guía o sube la frecuencia.'}
+function draw(){const W=cv.clientWidth,H=cv.clientHeight;c.clearRect(0,0,W,H);if(!S)return;const m=14,x0=m,x1=W-m,y0=22,y1=H-22,acc=[224,17,95],blu=[60,120,230];
+ const span=S.beta?3*S.lg:Math.min(0.2,6/(S.dec/8.686));const img=c.createImageData(1,1);
+ const nx=Math.floor((x1-x0)/3),ny=Math.floor((y1-y0)/3);
+ for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const xm=i/nx*span,yy=(j+0.5)/ny,tr=Math.sin(Math.PI*yy);let v;
+  if(S.beta)v=tr*Math.cos(t-S.beta*xm);else v=tr*Math.exp(-S.dec/8.686*xm)*Math.cos(t);
+  const cl=v>0?acc:blu,al=Math.min(1,Math.abs(v));c.fillStyle=`rgba(${cl[0]},${cl[1]},${cl[2]},${al})`;c.fillRect(x0+i*3,y0+j*3,3,3)}
+ c.strokeStyle=col('--ink');c.lineWidth=3;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y0);c.moveTo(x0,y0+ny*3);c.lineTo(x1,y0+ny*3);c.stroke();
+ c.fillStyle=col('--mut');c.font='12px Red Hat Text, sans-serif';c.fillText(S.beta?`3 λg = ${fmt(3*S.lg*1000,0)} mm de guía · magenta y azul = campo en sentidos opuestos`:`${fmt(span*1000,0)} mm: la onda se apaga, no avanza`,x0,14);
+ c.fillText(S.sh==='r'?`lado ancho a = ${fmt(S.a*1000,2)} mm (de arriba a abajo)`:`diámetro = ${fmt(S.a*1000,1)} mm`,x0,H-6)}
+const loop=()=>{t+=0.08;draw();requestAnimationFrame(loop)};
+const shape=()=>{const r=$('wg-s').value==='r';$('wg-bl').style.display=r?'':'none';$('wg-std').disabled=!r;$('wg-al').textContent=r?'Lado ancho a (mm)':'Diámetro interior (mm)';if(!r&&+$('wg-a').value<30){$('wg-a').value=92;$('wg-f').value=Math.log10(2.437e9)}calc()};
+$('wg-std').addEventListener('change',e=>{if(!e.target.value)return;const [a,b]=e.target.value.split(',');$('wg-a').value=a;$('wg-b').value=b;const fc=C/(2*a/1000);$('wg-f').value=Math.log10(fc*1.5);calc()});
+$('wg-s').addEventListener('change',shape);['wg-a','wg-b'].forEach(i=>$(i).addEventListener('input',()=>{$('wg-std').value='';calc()}));['wg-m','wg-d','wg-f','wg-L'].forEach(i=>$(i).addEventListener('input',calc));
+calc();requestAnimationFrame(loop)}
+</script></div>"""

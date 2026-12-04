@@ -75,41 +75,40 @@ a{color:var(--blu)}
 .sim .row button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .sch{background:#fff;border-radius:10px;border:1px solid var(--line);margin-top:10px}
 .sch svg{display:block;width:100%;height:auto}
-</style><header class="hero"><h1>Editor de antenas en PCB</h1>
-<p>Dibuja trazos de cobre con el dedo o el mouse, pon el punto de alimentación y, si quieres, una placa reflectora detrás. El navegador resuelve las corrientes con el método de momentos (Harrington, 1968), el mismo principio que NEC2.</p>
-<div class="tags"><span><a href="index.html" style="color:inherit">← Volver al curso</a></span><span>Método de momentos</span><span>Validado contra NEC2</span></div></header>
+</style><style>#ed .out strong{white-space:normal;font-size:20px;line-height:1.2}</style>
+<header class="hero"><h1>Simulador de antenas</h1>
+<p>Pones la frecuencia y el espacio que tienes. Te sugiere una antena ya sintonizada, con la red para conectarla a 50 Ω. Luego mueves puntos o dibujas a mano y ves qué pasa.</p>
+<div class="tags"><span><a href="index.html" style="color:inherit">← Volver al curso</a></span><span>Método de momentos, validado contra NEC2</span></div></header>
 <main>
 <div class="lab sim" id="ed">
-<div class="row" id="ed-mode"><button type="button" data-m="free" class="on">Dibujar libre</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Poner alimentación</button><button type="button" data-m="erase">Borrar trazo</button></div>
-<canvas id="ed-cv" style="height:260px;margin-top:10px;touch-action:none;cursor:crosshair"></canvas>
-<div class="row"><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
-<p class="steps" id="ed-hint"></p>
-<h4 style="margin-top:14px">Plantillas</h4>
-<div class="row" id="ed-tpl"><button type="button" data-t="dip">Dipolo λ/2</button><button type="button" data-t="mea">Dipolo en meandro</button><button type="button" data-t="yagi">Yagi de 3 elementos</button></div>
-<div class="grid" style="margin-top:12px">
-<label>Frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="50" max="6000"></label>
-<label>Ancho del trazo (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
-<label>Tarjeta ancho (cm)<input id="ed-bw" type="number" value="40" step="1" min="2" max="200"></label>
-<label>Tarjeta alto (cm)<input id="ed-bh" type="number" value="20" step="1" min="2" max="200"></label>
-<label><span style="color:var(--ink)"><input id="ed-r" type="checkbox"> Placa reflectora detrás</span></label>
-<label>Distancia a la placa (mm)<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
+<div class="grid">
+<label>Frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="30" max="6000"></label>
+<label>Espacio: ancho (cm)<input id="ed-bw" type="number" value="20" step="0.5" min="1" max="300"></label>
+<label>Espacio: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label>
+<label>Ancho del trazo o alambre (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
+<label>Tipo<select id="ed-t"><option value="auto">La que quepa (dipolo, doblado o meandro)</option><option value="yagi">Yagi de 3 elementos</option></select></label>
+<label><span style="color:var(--ink)"><input id="ed-r" type="checkbox"> Placa metálica detrás a</span><input id="ed-h" type="number" value="50" step="1" min="2" max="1000"> mm</label>
 </div>
-<div class="row"><button type="button" id="ed-run" class="on">Simular</button></div>
+<div class="row"><button type="button" id="ed-sug" class="on">Sugerir antena</button></div>
+<canvas id="ed-cv" style="height:260px;margin-top:10px;touch-action:none"></canvas>
+<div class="row" id="ed-mode"><button type="button" data-m="move" class="on">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover alimentación</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
+<p class="steps" id="ed-hint"></p>
 <p class="steps" id="ed-st"></p>
 <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
-<div><span>Impedancia a f</span><strong id="o-z">—</strong></div><div><span>S11 a f (50 Ω)</span><strong id="o-s">—</strong></div>
-<div><span>Resonancia (mejor S11)</span><strong id="o-fr">—</strong></div><div><span>Ancho de banda S11 &lt; −10 dB</span><strong id="o-bw">—</strong></div>
+<div><span>Resuena en (mejor S11)</span><strong id="o-fr">—</strong></div><div><span>S11 a tu frecuencia</span><strong id="o-s">—</strong></div>
+<div><span>Impedancia a tu frecuencia</span><strong id="o-z">—</strong></div><div><span>Ancho de banda S11 &lt; −10 dB</span><strong id="o-bw">—</strong></div>
 <div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div><div><span>Dirección máxima ÷ opuesta</span><strong id="o-fb">—</strong></div></div>
+<div class="out" style="grid-template-columns:1fr"><div><span>Cómo conectarla a un coaxial de 50 Ω</span><p id="o-m" style="margin:4px 0 0;font-size:15px"></p></div></div>
 <h4 style="margin-top:14px">S11 contra frecuencia</h4>
 <canvas id="ed-s11" style="height:200px"></canvas>
 <h4 style="margin-top:14px">Patrón (dBi)</h4>
-<p class="legend"><b style="background:var(--acc)"></b>corte a lo largo del eje horizontal de la tarjeta<b style="background:var(--blu)"></b>corte a lo largo del eje vertical. Arriba = frente, la dirección que se aleja de la placa reflectora.</p>
+<p class="legend"><b style="background:var(--acc)"></b>corte horizontal de la tarjeta<b style="background:var(--blu)"></b>corte vertical. Arriba = frente (se aleja de la placa metálica).</p>
 <canvas id="ed-pat" style="height:300px"></canvas>
-<p class="steps"><b>Qué modela y qué no.</b> Cada trazo es un alambre delgado en el aire, con radio equivalente = ancho ÷ 4 (la equivalencia clásica de una cinta plana). El reflector es un plano conductor infinito; una placa real más chica que la antena refleja peor (capítulo 11). <b>No</b> modela:
-• el FR-4: en una PCB real la antena resuena unos porcentajes más abajo; recórtala después de medir.
-• uniones entre trazos: cada trazo es independiente. Sirve para elementos parásitos (Yagi) pero no para formas en T.
-• pérdidas del cobre.
-Validación contra NEC2 a 433.92 MHz, dipolo de 325.7 mm con alambre de 2 mm: este solver da 68.4 − j12 Ω y NEC2 da 69.8 − j7.5 Ω. Sobre un plano a 50 mm: 10.9 Ω contra 11.2 Ω, y 8.90 dBi contra 8.9 dBi. La reactancia difiere unos ohms, que equivale a un error de alrededor de 1 % en la frecuencia de resonancia.</p>
+<p class="steps"><b>Qué modela y qué no.</b> Cada trazo es un alambre delgado en el aire, con radio equivalente = ancho ÷ 4 (equivalencia clásica de una cinta plana). La placa metálica se modela infinita; una placa real más chica que la antena refleja peor (capítulo 11). <b>No</b> modela:
+• el FR-4: en PCB la antena resuena unos porcentajes más abajo [sin verificar cuánto exactamente]; déjala un poco larga y recorta midiendo.
+• uniones entre trazos: cada trazo es independiente. Sirve para elementos parásitos (Yagi), no para formas en T.
+• pérdidas del cobre ni de las bobinas de la red.
+Validación contra NEC2 a 433.92 MHz, dipolo de 325.7 mm con alambre de 2 mm: este simulador da 68.4 − j12 Ω y NEC2 da 69.8 − j7.5 Ω. Sobre un plano a 50 mm: 10.9 contra 11.2 Ω, y 8.90 dBi contra 8.9 dBi. Equivale a alrededor de 1 % de error en la frecuencia de resonancia.</p>
 </div></main>
 <script>// Solver de momentos (Harrington 1968, cap. 4) para alambres delgados de forma arbitraria.
 // Polilíneas en el plano z=0, radio equivalente a; reflector opcional = plano conductor infinito en z=-h (teoría de imágenes).
@@ -192,85 +191,150 @@ const $=id=>document.getElementById(id);const fmt=(v,d=1)=>Number.isFinite(v)?v.
 const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
 const cv=$('ed-cv'),c=cv.getContext('2d');let W=0,H=0;
 const fit=(el,ctx)=>{const r=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=r.width*d;el.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return[r.width,r.height]};
-let wires=[],feed=null,mode='free',cur=null,res=null,hist=[];
-const BW=()=>+$('ed-bw').value/100,BH=()=>+$('ed-bh').value/100;
-const sc=()=>Math.min((W-20)/BW(),(H-20)/BH());
-const toM=(x,y)=>{const s=sc();return[(x-W/2)/s,-(y-H/2)/s]},toP=(p)=>{const s=sc();return[W/2+p[0]*s,H/2-p[1]*s]};
-const snap=p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000];
-const save=()=>{hist.push(JSON.stringify({wires,feed}));if(hist.length>50)hist.shift();res=null};
-const lam=()=>299792458/(+$('ed-f').value*1e6);
-function hint(){$('ed-hint').textContent={free:'Arrastra para dibujar un trazo de cobre.',line:'Toca para poner cada vértice; luego «Terminar línea».',feed:'Toca un trazo para poner ahí el generador (alimentación).',erase:'Toca un trazo para borrarlo.'}[mode]+` Rejilla: 1 cm. λ = ${fmt(lam()*100,1)} cm, λ/2 = ${fmt(lam()*50,1)} cm.`}
-function draw(){[W,H]=[cv.clientWidth,cv.clientHeight];c.clearRect(0,0,W,H);const s=sc(),ink=col('--ink'),mut=col('--mut'),ln=col('--line'),acc=col('--acc'),blu=col('--blu');
+let wires=[],feed=null,mode='move',cur=null,res=null,hist=[],note='';
+const BW=()=>+$('ed-bw').value/100,BH=()=>+$('ed-bh').value/100,TW=()=>+$('ed-w').value/1000,F0=()=>+$('ed-f').value*1e6;
+const H_=()=>$('ed-r').checked?+$('ed-h').value/1000:null;
+const lam=()=>299792458/F0();
+const sc=()=>Math.min((W-24)/BW(),(H-24)/BH());
+const toM=(x,y)=>{const s=sc();return[(x-W/2)/s,-(y-H/2)/s]},toP=p=>{const s=sc();return[W/2+p[0]*s,H/2-p[1]*s]};
+const clampB=p=>[Math.max(-BW()/2,Math.min(BW()/2,Math.round(p[0]*2000)/2000)),Math.max(-BH()/2,Math.min(BH()/2,Math.round(p[1]*2000)/2000))];
+const save=()=>{note='Diseño modificado a mano.';hist.push(JSON.stringify({wires,feed}));if(hist.length>60)hist.shift()};
+const HINT={move:'Arrastra un punto para cambiar la forma. La simulación se actualiza sola.',free:'Arrastra para dibujar un trazo nuevo.',line:'Toca para poner vértices y luego «Terminar línea».',feed:'Toca un trazo para mover ahí el generador.',erase:'Toca un trazo para borrarlo.'};
+function hint(){$('ed-hint').textContent=HINT[mode]+` λ = ${fmt(lam()*100,1)} cm; λ/2 = ${fmt(lam()*50,1)} cm. Rejilla de 1 cm.`}
+
+/* ---------- drawing ---------- */
+function draw(){[W,H]=[cv.clientWidth,cv.clientHeight];c.clearRect(0,0,W,H);const s=sc(),mut=col('--mut'),ln=col('--line'),acc=col('--acc'),blu=col('--blu'),ink=col('--ink');
  const [x0,y0]=toP([-BW()/2,BH()/2]);c.fillStyle='#1f6b3a';c.globalAlpha=0.25;c.fillRect(x0,y0,BW()*s,BH()*s);c.globalAlpha=1;
- c.strokeStyle=ln;c.lineWidth=1;c.beginPath();for(let x=-Math.floor(BW()*50);x<=BW()*50;x++){const X=W/2+x*0.01*s;c.moveTo(X,y0);c.lineTo(X,y0+BH()*s)}for(let y=-Math.floor(BH()*50);y<=BH()*50;y++){const Y=H/2+y*0.01*s;c.moveTo(x0,Y);c.lineTo(x0+BW()*s,Y)}c.stroke();
- c.strokeStyle=mut;c.strokeRect(x0,y0,BW()*s,BH()*s);
- const wpx=Math.max(2,+$('ed-w').value/1000*s);
- wires.forEach((w,wi)=>{c.lineCap='round';c.lineJoin='round';
-  if(res&&res.cur[wi]){const cu=res.cur[wi];for(let i=0;i<cu.pts.length-1;i++){const a=toP(cu.pts[i]),b=toP(cu.pts[i+1]),v=(cu.I[i]+cu.I[i+1])/2/res.Imax;c.strokeStyle=`hsl(${330-v*0},${40+60*v}%,${25+40*v}%)`;c.strokeStyle=v>0.5?acc:`rgba(224,17,95,${0.25+v})`;c.lineWidth=wpx+6*v;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}}
-  else{c.strokeStyle='#c98a3a';c.lineWidth=wpx;c.beginPath();w.pts.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}});
- if(cur&&cur.length){c.strokeStyle=blu;c.lineWidth=wpx;c.beginPath();cur.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke();cur.forEach(p=>{const q=toP(p);c.fillStyle=blu;c.fillRect(q[0]-3,q[1]-3,6,6)})}
- if(feed){const q=toP(feed.p);c.fillStyle='#fff';c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],9,0,7);c.fill();c.stroke();c.fillStyle='#121826';c.font='bold 12px Red Hat Text,sans-serif';c.textAlign='center';c.fillText('~',q[0],q[1]+4);c.textAlign='left'}
- c.fillStyle=mut;c.font='12px Red Hat Text,sans-serif';c.fillText(`${fmt(BW()*100,0)} × ${fmt(BH()*100,0)} cm`,x0+4,y0+14);
- if(res&&res.cur.length){c.fillText('magenta = más corriente',x0+4,y0+BH()*s-6)}}
-function nearest(p){let best=null;wires.forEach((w,wi)=>{for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-12;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||d<best.d)best={d,wi,q}}});return best}
+ if(s*0.01>=6){c.strokeStyle=ln;c.lineWidth=1;c.beginPath();for(let x=Math.ceil(-BW()*50);x<=BW()*50;x++){const X=W/2+x*0.01*s;c.moveTo(X,y0);c.lineTo(X,y0+BH()*s)}for(let y=Math.ceil(-BH()*50);y<=BH()*50;y++){const Y=H/2-y*0.01*s;c.moveTo(x0,Y);c.lineTo(x0+BW()*s,Y)}c.stroke()}
+ c.strokeStyle=mut;c.lineWidth=1;c.strokeRect(x0,y0,BW()*s,BH()*s);
+ const wpx=Math.max(2,TW()*s);c.lineCap='round';c.lineJoin='round';
+ wires.forEach((w,wi)=>{const cu=res&&res.cur[wi];
+  if(cu){for(let i=0;i<cu.pts.length-1;i++){const a=toP(cu.pts[i]),b=toP(cu.pts[i+1]),v=(cu.I[i]+cu.I[i+1])/2/res.Imax;c.strokeStyle=`rgba(224,17,95,${0.3+0.7*v})`;c.lineWidth=wpx+5*v;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}}
+  else{c.strokeStyle='#c98a3a';c.lineWidth=wpx;c.beginPath();w.pts.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}
+  if(mode==='move')w.pts.forEach(p=>{const q=toP(p);c.fillStyle='#fff';c.strokeStyle=blu;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],5,0,7);c.fill();c.stroke()})});
+ if(cur&&cur.length){c.strokeStyle=blu;c.lineWidth=wpx;c.beginPath();cur.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}
+ if(feed){const q=toP(feed.p);c.fillStyle='#fff';c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],9,0,7);c.fill();c.stroke();c.fillStyle='#121826';c.font='bold 13px Red Hat Text,sans-serif';c.textAlign='center';c.fillText('~',q[0],q[1]+4);c.textAlign='left'}
+ c.fillStyle=mut;c.font='12px Red Hat Text,sans-serif';c.fillText(`${fmt(BW()*100,1)} × ${fmt(BH()*100,1)} cm`+(H_()!=null?` · placa a ${fmt(H_()*1000,0)} mm detrás`:''),x0+4,y0-6>10?y0-6:y0+14)}
+const resize=()=>{cv.style.height=Math.round(Math.max(200,Math.min(520,cv.clientWidth*BH()/BW()+30)))+'px';fit(cv,c);draw()};
+new ResizeObserver(resize).observe(cv);
+
+/* ---------- geometry helpers ---------- */
+function nearestSeg(p){let best=null;wires.forEach((w,wi)=>{for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-12;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||d<best.d)best={d,wi,q}}});return best}
+function nearestVtx(p){let best=null;wires.forEach((w,wi)=>w.pts.forEach((q,vi)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||d<best.d)best={d,wi,vi}}));return best}
 function rdp(pts,eps){if(pts.length<3)return pts;let dm=0,id=0;const a=pts[0],b=pts.at(-1),L=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-12;for(let i=1;i<pts.length-1;i++){const d=Math.abs((b[0]-a[0])*(a[1]-pts[i][1])-(a[0]-pts[i][0])*(b[1]-a[1]))/L;if(d>dm){dm=d;id=i}}return dm>eps?[...rdp(pts.slice(0,id+1),eps).slice(0,-1),...rdp(pts.slice(id),eps)]:[a,b]}
-let drawing=false;
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),p=snap(toM(e.clientX-r.left,e.clientY-r.top));
- if(mode==='free'){drawing=true;cur=[p];cv.setPointerCapture(e.pointerId)}
- else if(mode==='line'){cur=cur||[];cur.push(p)}
- else{const n=nearest(p);const tol=12/sc();if(n&&n.d<tol){save();if(mode==='feed')feed={wi:n.wi,p:n.q};else{wires.splice(n.wi,1);if(feed&&feed.wi===n.wi)feed=null;else if(feed&&feed.wi>n.wi)feed.wi--}}}
- draw()});
-cv.addEventListener('pointermove',e=>{if(!drawing)return;const r=cv.getBoundingClientRect(),p=snap(toM(e.clientX-r.left,e.clientY-r.top)),l=cur.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])>0.002){cur.push(p);draw()}});
-const endStroke=()=>{if(cur&&cur.length>1){const pts=rdp(cur,0.0015);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(L>0.005){save();wires.push({pts});if(!feed&&wires.length===1)autoFeed(0)}}cur=null;draw()};
-cv.addEventListener('pointerup',()=>{if(drawing){drawing=false;endStroke()}});
-$('ed-done').onclick=endStroke;
-$('ed-undo').onclick=()=>{const h=hist.pop();if(h){const o=JSON.parse(h);wires=o.wires;feed=o.feed;res=null;draw()}};
-$('ed-clear').onclick=()=>{save();wires=[];feed=null;draw()};
-document.querySelectorAll('#ed-mode button').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;document.querySelectorAll('#ed-mode button').forEach(x=>x.classList.toggle('on',x===b));hint()});
-function autoFeed(wi){const w=wires[wi];let L=0;const seg=[];for(let i=1;i<w.pts.length;i++){const l=Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1]);seg.push(l);L+=l}let t=L/2;for(let i=0;i<seg.length;i++){if(t<=seg[i]){const a=w.pts[i],b=w.pts[i+1],u=t/seg[i];feed={wi,p:[a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])]};return}t-=seg[i]}}
-document.querySelectorAll('#ed-tpl button').forEach(b=>b.onclick=()=>{save();const l=lam(),t=b.dataset.t;feed=null;
- if(t==='dip'){const L=0.47*l;wires=[{pts:[[-L/2,0],[L/2,0]]}];autoFeed(0)}
- if(t==='mea'){const half=0.47*l/2,pitch=0.01,amp=0.02,pts=[[0,0]];let x=0.005,len=0.005,up=1;pts[0]=[0.005,0];const P=[[0.005,0]];
-   // meandro: tramo recto 2 cm, luego dientes de 2 cm de alto cada 1 cm hasta gastar el largo
-   let cx=0.02;P.push([cx,0]);len=0.015;while(len<half*1.35){P.push([cx,up*amp]);cx+=pitch;P.push([cx,up*amp]);P.push([cx,0]);len+=2*amp+pitch;cx+=pitch;P.push([cx,0]);len+=pitch;up=-up}
-   const R=P,Lw=R.map(p=>[-p[0],p[1]]).reverse();wires=[{pts:[...Lw,...R]}];autoFeed(0)}
- if(t==='yagi'){const d=0.475*l,r=0.51*l,dr=0.44*l,s=0.2*l;wires=[{pts:[[-d/2,0],[d/2,0]]},{pts:[[-r/2,-s],[r/2,-s]]},{pts:[[-dr/2,s],[dr/2,s]]}];autoFeed(0);$('ed-bh').value=Math.max(+$('ed-bh').value,Math.ceil(2.6*s*100))}
- const need=Math.ceil(Math.max(...wires.flatMap(w=>w.pts.map(p=>Math.abs(p[0])*2)))*100+4);if(need>+$('ed-bw').value)$('ed-bw').value=need;
- resize();hint()});
-['ed-bw','ed-bh','ed-w'].forEach(i=>$(i).addEventListener('input',()=>{res=null;draw()}));$('ed-f').addEventListener('input',hint);
-const resize=()=>{const w=cv.clientWidth;cv.style.height=Math.round(Math.max(220,Math.min(560,w*BH()/BW()+20)))+'px';fit(cv,c);draw()};new ResizeObserver(resize).observe(cv);['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('input',resize));
-// --- simulation
-function discretize(step){const out=[];let fu=null;wires.forEach((w,wi)=>{const P=[w.pts[0]];for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
-  if(P.length===2)P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);if(P.length===3&&false);out.push({pts:P})});
- const model=MOM.build(out,+$('ed-w').value/1000/4);
- if(feed){let best=1e9;model.U.forEach((u,i)=>{if(u.wi!==feed.wi)return;const d=Math.hypot(u.p[0]-feed.p[0],u.p[1]-feed.p[1]);if(d<best){best=d;fu=i}})}
+function midFeed(wi){const w=wires[wi];let L=0;const seg=[];for(let i=1;i<w.pts.length;i++){const l=Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1]);seg.push(l);L+=l}let t=L/2;for(let i=0;i<seg.length;i++){if(t<=seg[i]+1e-12){const a=w.pts[i],b=w.pts[i+1],u=t/seg[i];return{wi,p:[a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])]}}t-=seg[i]}return{wi,p:w.pts[0]}}
+
+/* ---------- antenna generators (feed at the middle, arm length La) ---------- */
+// returns {pts, kind} or null if it does not fit
+function shape(La){const bw=BW(),bh=BH(),m=Math.max(0.003,2*TW()),xa=bw/2-m,ya=bh/2-m;
+ if(La<=xa)return{pts:[[-La,0],[La,0]],kind:'dipolo recto'};
+ // doblado: recto arriba, baja por los lados y regresa por abajo
+ const yt=ya,down=2*ya,r=La-xa;
+ if(r<=down)return{pts:[[-xa,yt-r],[-xa,yt],[xa,yt],[xa,yt-r]],kind:'dipolo con puntas dobladas'};
+ const r2=r-down;if(r2<=xa*0.6)return{pts:[[-xa+r2,-ya],[-xa,-ya],[-xa,yt],[xa,yt],[xa,-ya],[xa-r2,-ya]],kind:'dipolo doblado en C'};
+ // meandro centrado
+ const A=ya,lead=Math.min(0.01,xa*0.2);let p=Math.max(4*TW(),0.004);
+ const per=4*A+2*p;let need=lead+(La-lead)/per*2*p;if(need>xa){p=Math.max(2.5*TW(),0.0025);need=lead+(La-lead)/(4*A+2*p)*2*p;if(need>xa)return null}
+ const R=[[0,0],[lead,0]];let x=lead,left=La-lead;const seq=[[0,A],[p,0],[0,-2*A],[p,0],[0,A]];
+ outer:while(left>1e-6){for(const [dx,dy] of seq){const L=Math.abs(dx)+Math.abs(dy),f=Math.min(1,left/L),l=R.at(-1);R.push([l[0]+dx*f,l[1]+dy*f]);left-=L*f;if(left<=1e-6)break outer}}
+ const pts=[...R.slice(1).map(q=>[-q[0],q[1]]).reverse(),...R.slice(1)];return{pts:pts.map(q=>[q[0],q[1]]),kind:'dipolo en meandro'}}
+function yagi(Ld){const l=lam(),s=0.2*l;return[{pts:[[-Ld,0],[Ld,0]]},{pts:[[-0.255*l,-s],[0.255*l,-s]]},{pts:[[-0.22*l,s],[0.22*l,s]]}]}
+
+/* ---------- MoM wrappers ---------- */
+function discretize(ws,fd,fmax){const step=Math.max(Math.min(299792458/fmax/40,0.02),TW()*1.5);let fu=null;
+ const out=ws.map(w=>{const P=[w.pts[0]];for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-6)continue;const n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+  if(P.length===2)P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);return{pts:P}}).filter(w=>w.pts.length>2);
+ const model=MOM.build(out,TW()/4);
+ if(fd){let best=1e9;model.U.forEach((u,i)=>{if(u.wi!==fd.wi)return;const d=Math.hypot(u.p[0]-fd.p[0],u.p[1]-fd.p[1]);if(d<best){best=d;fu=i}})}
  return{model,fu,out}}
 function zin(sol,fu){const r=sol.I.re[fu],i=sol.I.im[fu],d=r*r+i*i;return[r/d,-i/d]}
-const s11=z=>{const nr=z[0]-50,ni=z[1],dr=z[0]+50,di=z[1],d=dr*dr+di*di;return 10*Math.log10((nr*nr+ni*ni)/d)};
-let running=false;
-$('ed-run').onclick=()=>{if(running)return;endStroke();if(!wires.length){$('ed-st').textContent='Dibuja al menos un trazo.';return}if(!feed){$('ed-st').textContent='Pon el punto de alimentación en un trazo.';return}
- const f0=+$('ed-f').value*1e6,refl=$('ed-r').checked,h=refl?+$('ed-h').value/1000:null,lmin=299792458/(f0*1.3);
- const step=Math.max(Math.min(lmin/40,0.02),+$('ed-w').value/1000*1.5);
- const {model,fu,out}=discretize(step);if(fu==null){$('ed-st').textContent='La alimentación debe estar en un tramo interior del trazo.';return}
- if(model.U.length>450){$('ed-st').textContent=`Demasiados segmentos (${model.U.length}). Usa una frecuencia más baja o menos trazo.`;return}
- running=true;const fs=[];for(let i=0;i<=40;i++)fs.push(f0*(0.7+0.6*i/40));const sw=[];let i=0;const t0=performance.now();
- const stepRun=()=>{const t=performance.now();while(i<fs.length&&performance.now()-t<40){const sol=MOM.solve(model,fs[i],[{u:fu,V:1}],h);sw.push([fs[i],zin(sol,fu)]);i++}
-  $('ed-st').textContent=`Resolviendo ${model.U.length} incógnitas… ${Math.round(i/fs.length*100)} %`;
-  if(i<fs.length){setTimeout(stepRun,0);return}
+const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10((nr*nr+z[1]*z[1])/d)};
+function zAt(ws,fd,f){const d=discretize(ws,fd,f);if(d.fu==null)return null;return zin(MOM.solve(d.model,f,[{u:d.fu,V:1}],H_()),d.fu)}
+
+/* ---------- suggest: pick a shape that fits and tune its length to X=0 ---------- */
+function suggest(){const f=F0(),l=lam();let make,lo,hi,kind;
+ if($('ed-t').value==='yagi'){make=La=>({ws:yagi(La),kind:'Yagi de 3 elementos'});lo=0.2*l;hi=0.26*l}
+ else{make=La=>{const s=shape(La);return s?{ws:[{pts:s.pts}],kind:s.kind}:null};lo=0.15*l;hi=0.9*l}
+  const evalX=La=>{const g=make(La);if(!g)return{g:null};const save=wires;wires=g.ws;const fd=midFeed(0);wires=save;const z=zAt(g.ws,fd,f);return{g,fd,z}};
+ // scan for sign change of X
+ let prev=null,br=null;const N=25;note='';
+ for(let i=0;i<=N;i++){const La=lo+(hi-lo)*i/N,e=evalX(La);if(!e.g){break}e.La=La;if(prev&&prev.z&&e.z&&prev.z[1]<0&&e.z[1]>=0){br=[prev,e];break}prev=e}
+ let best=null;
+ if(br){let [a,b]=br;for(let k=0;k<14;k++){const m=(a.La+b.La)/2,e=evalX(m);e.La=m;if(!e.z)break;if(e.z[1]<0)a=e;else b=e}best=Math.abs(a.z[1])<Math.abs(b.z[1])?a:b}
+ else if(prev&&prev.g){best=prev;note='No cabe una antena resonante en ese espacio: te dejo la más larga que cabe. Es una antena corta: se conecta con una bobina grande en serie (la red de abajo) y pierde eficiencia.'}
+ if(!best){$('ed-st').textContent='No cabe nada útil en ese espacio. Haz el espacio más grande.';return}
+ {const keep=note;save();note=keep}wires=best.g.ws;feed=best.fd;note=(note?note+' ':'')+`Sugerencia: ${best.g.kind}, ${fmt(2*best.La*100,1)} cm de cable en total`+(br?`, sintonizado para ${fmt(f/1e6,2)} MHz.`:'.');
+ if(best.g.kind==='dipolo en meandro')note+=' El meandro cabe, pero sus vueltas vecinas llevan corrientes opuestas que se cancelan: R baja y banda angosta.';
+ res=null;draw();run()}
+
+/* ---------- matching network (L) from Z to 50 Ω at f ---------- */
+const QL=40,QC=200;
+function eff(R,Xs){return R/(R+Math.abs(Xs)/(Xs>0?QL:QC))}
+function lmatch(z,f){const [R,X]=z,w=2*Math.PI*f,val=x=>x>0?`bobina de ${fmt(x/w*1e9,1)} nH`:`capacitor de ${fmt(1/(w*-x)*1e12,1)} pF`;
+ if(R<=0)return'—';if(Math.abs(R-50)<5&&Math.abs(X)<10)return'Ya está cerca de 50 Ω: conéctala directo, centro del coaxial a un lado del generador y malla al otro, con una ferrita en el coaxial pegada a la antena (capítulo 13).';
+ if(R<50){const Q=Math.sqrt(50/R-1),Xs=Q*R-X,Bp=Q/(R*(1+Q*Q));
+  return `R = ${fmt(R,1)} Ω es menor que 50, así que usa una red L (capítulo 12): en serie con la antena, una ${val(Xs)}; después, entre el centro y la malla del coaxial, un ${val(-1/Bp)}. Ferrita en el coaxial pegada a la antena (capítulo 13). Usa el valor comercial más cercano y ajusta midiendo. Eficiencia estimada con bobina de Q = ${QL} y capacitor de Q = ${QC} [valores típicos, sin verificar]: ${fmt(eff(R,Xs)*100,0)} %.`}
+ const G=R/(R*R+X*X),B=-X/(R*R+X*X),Q=Math.sqrt(1/(G*50)-1),Bsh=Q*G-B,Xs=Q*50;
+ return `R = ${fmt(R,1)} Ω es mayor que 50, así que usa una red L (capítulo 12): entre los dos lados de la antena, ${Bsh>0?'un '+val(-1/Bsh):'una '+val(-1/Bsh)}; después, en serie hacia el centro del coaxial, una ${val(Xs)}. Ferrita en el coaxial pegada a la antena (capítulo 13). Usa el valor comercial más cercano y ajusta midiendo.`}
+
+/* ---------- simulation ---------- */
+let job=0,timer=null;
+const schedule=(ms=250)=>{clearTimeout(timer);timer=setTimeout(run,ms)};
+function run(){const my=++job;if(!wires.length){$('ed-st').textContent='Pulsa «Sugerir antena» o dibuja un trazo.';return}
+ if(!feed||feed.wi>=wires.length){feed=midFeed(0)}
+ const f0=F0(),h=H_(),{model,fu,out}=discretize(wires,feed,f0*1.3);
+ if(fu==null){$('ed-st').textContent='La alimentación tiene que quedar sobre un trazo (no en una punta).';return}
+ if(model.U.length>500){$('ed-st').textContent=`Demasiados segmentos (${model.U.length}). Usa menos trazo o una frecuencia más baja.`;return}
+ const fs=[];for(let i=0;i<=40;i++)fs.push(f0*(0.7+0.6*i/40));const sw=[];let i=0;const t0=performance.now();
+ const step=()=>{if(my!==job)return;const t=performance.now();while(i<fs.length&&performance.now()-t<35){sw.push([fs[i],zin(MOM.solve(model,fs[i],[{u:fu,V:1}],h),fu)]);i++}
+  $('ed-st').textContent=`Simulando ${model.U.length} segmentos… ${Math.round(i/fs.length*100)} %`;
+  if(i<fs.length){setTimeout(step,0);return}
   const sol=MOM.solve(model,f0,[{u:fu,V:1}],h),z=zin(sol,fu),D=MOM.directivity(model,sol,h);
-  let Imax=0;const cur=[];let k=0;out.forEach((w,wi)=>{const I=w.pts.map(()=>0);model.U.forEach((u,j)=>{if(u.wi===wi){I[u.ni]=Math.hypot(sol.I.re[j],sol.I.im[j]);Imax=Math.max(Imax,I[u.ni])}});cur.push({pts:w.pts,I})});
-  res={sw,z,D,h,cur,Imax,f0};running=false;show(performance.now()-t0,model.U.length)};
- stepRun()};
+  let Imax=0;const cur=out.map((w,wi)=>{const I=w.pts.map(()=>0);model.U.forEach((u,j)=>{if(u.wi===wi){I[u.ni]=Math.hypot(sol.I.re[j],sol.I.im[j]);Imax=Math.max(Imax,I[u.ni])}});return{pts:w.pts,I}});
+  res={sw,z,D,h,cur,Imax,f0};show(performance.now()-t0,model.U.length)};
+ step()}
+function quick(){ // f0 only, while dragging
+ if(!feed)return;const d=discretize(wires,feed,F0());if(d.fu==null)return;const z=zin(MOM.solve(d.model,F0(),[{u:d.fu,V:1}],H_()),d.fu);
+ $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB'}
 function show(ms,N){const {sw,z,D,h,f0}=res;
  $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB';
- let bi=0;sw.forEach((p,i)=>{if(s11(p[1])<s11(sw[bi][1]))bi=i});$('o-fr').textContent=fmt(sw[bi][0]/1e6,1)+' MHz';
- let lo=null,hi=null;sw.forEach(p=>{if(s11(p[1])<-10){if(lo==null)lo=p[0];hi=p[0]}});$('o-bw').textContent=lo==null?'no llega':fmt((hi-lo)/1e6,1)+' MHz';
+ // resonance = X crosses 0 upward near f0, else best S11
+ let fr=null;for(let i=1;i<sw.length;i++){const a=sw[i-1],b=sw[i];if(a[1][1]<0&&b[1][1]>=0){fr=a[0]+(b[0]-a[0])*(-a[1][1])/(b[1][1]-a[1][1]);break}}
+ $('o-fr').textContent=fr?fmt(fr/1e6,1)+' MHz':'fuera de '+fmt(sw[0][0]/1e6,0)+'–'+fmt(sw.at(-1)[0]/1e6,0)+' MHz';
+ let lo=null,hi=null;sw.forEach(p=>{if(s11(p[1])<-10){if(lo==null)lo=p[0];hi=p[0]}});$('o-bw').textContent=lo==null?'no baja de −10 dB sin red':fmt((hi-lo)/1e6,1)+' MHz';
  let gm=-1e9,bt=0,bp=0;const tm=h==null?180:90;for(let a=0;a<=tm;a+=3)for(let b=0;b<360;b+=6){const g=D(a*Math.PI/180,b*Math.PI/180);if(g>gm){gm=g;bt=a;bp=b}}
- const dir=bt<=15?'al frente':bt>=165?'atrás':`a ${bt}° del frente, ${['hacia la derecha','hacia arriba','hacia la izquierda','hacia abajo'][Math.round(bp/90)%4]} de la tarjeta`;
- $('o-g').textContent=fmt(gm,2)+' dBi';$('o-gl').textContent='Ganancia máxima ('+dir+')';
- const gb=h==null?D(Math.PI-bt*Math.PI/180,(bp+180)*Math.PI/180):-Infinity;$('o-fb').textContent=h==null?fmt(gm-gb,1)+' dB':'placa infinita: atrás ≈ 0';
- $('ed-st').textContent=`Listo: ${N} incógnitas, 41 frecuencias, ${fmt(ms/1000,1)} s. Mejor S11 ${fmt(s11(sw[bi][1]),1)} dB con Z = ${fmt(sw[bi][1][0],1)} ${sw[bi][1][1]<0?'−':'+'} j${fmt(Math.abs(sw[bi][1][1]),1)} Ω.`+(Math.abs(sw[bi][1][0]-50)>30?' La R está lejos de 50 Ω: necesitas red de adaptación (capítulo 12).':'');
+ const dir=bt<=15?'al frente':bt>=165?'atrás':`a ${bt}° del frente, hacia ${['la derecha','arriba','la izquierda','abajo'][Math.round(bp/90)%4]} de la tarjeta`;
+ $('o-gl').textContent='Ganancia máxima ('+dir+')';$('o-g').textContent=fmt(gm,2)+' dBi';
+ $('o-fb').textContent=h==null?fmt(gm-D(Math.PI-bt*Math.PI/180,(bp+180)*Math.PI/180),1)+' dB':'placa infinita: atrás ≈ 0';
+ $('o-m').textContent=lmatch(z,f0);
+ $('ed-st').textContent=(note?note+' ':'')+`(${N} segmentos, ${fmt(ms/1000,1)} s)`;
  draw();plotS11();plotPat()}
+
+/* ---------- pointer ---------- */
+let drag=null,drawing=false,lastQ=0;
+const pos=e=>{const r=cv.getBoundingClientRect();return clampB(toM(e.clientX-r.left,e.clientY-r.top))};
+cv.addEventListener('pointerdown',e=>{const p=pos(e),tol=16/sc();
+ if(mode==='move'){const v=nearestVtx(p);if(v&&v.d<tol){save();drag=v;cv.setPointerCapture(e.pointerId)}}
+ else if(mode==='free'){drawing=true;cur=[p];cv.setPointerCapture(e.pointerId)}
+ else if(mode==='line'){cur=cur||[];cur.push(p)}
+ else{const n=nearestSeg(p);if(n&&n.d<tol){save();if(mode==='feed')feed={wi:n.wi,p:n.q};else{wires.splice(n.wi,1);feed=feed&&feed.wi===n.wi?null:feed&&feed.wi>n.wi?{wi:feed.wi-1,p:feed.p}:feed}res=null;schedule()}}
+ draw()});
+cv.addEventListener('pointermove',e=>{const p=pos(e);
+ if(drag){const w=wires[drag.wi],old=w.pts[drag.vi];w.pts[drag.vi]=p;if(feed&&feed.wi===drag.wi){feed=midFeedKeep(drag.wi)}res=null;draw();const t=performance.now();if(t-lastQ>120){lastQ=t;quick()}}
+ else if(drawing){const l=cur.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])>0.002){cur.push(p);draw()}}});
+function midFeedKeep(wi){const n=nearestSegIn(wi,feed.p);return n?{wi,p:n}:midFeed(wi)}
+function nearestSegIn(wi,p){const w=wires[wi];let best=null,bq=null;for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-12;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0.05,Math.min(0.95,t));const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(best==null||d<best){best=d;bq=q}}return bq}
+const endStroke=()=>{if(cur&&cur.length>1){const pts=rdp(cur,0.0015);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(L>0.005){save();wires.push({pts});if(!feed)feed=midFeed(wires.length-1);res=null;schedule()}}cur=null;draw()};
+cv.addEventListener('pointerup',()=>{if(drag){drag=null;schedule(50)}if(drawing){drawing=false;endStroke()}});
+$('ed-done').onclick=endStroke;
+$('ed-undo').onclick=()=>{const h=hist.pop();if(h){const o=JSON.parse(h);wires=o.wires;feed=o.feed;res=null;draw();schedule()}};
+$('ed-clear').onclick=()=>{save();wires=[];feed=null;res=null;draw();$('ed-st').textContent='Pulsa «Sugerir antena» o dibuja un trazo.'};
+document.querySelectorAll('#ed-mode [data-m]').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;document.querySelectorAll('#ed-mode [data-m]').forEach(x=>x.classList.toggle('on',x===b));hint();draw()});
+$('ed-sug').onclick=()=>{$('ed-st').textContent='Buscando la antena que quepa y ajustando su largo…';setTimeout(suggest,20)};
+['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('change',()=>{wires.forEach(w=>w.pts=w.pts.map(clampB));if(feed)feed.p=clampB(feed.p);resize();schedule()}));
+['ed-f','ed-w','ed-h','ed-r'].forEach(i=>$(i).addEventListener('change',()=>{hint();res=null;draw();schedule()}));
+
+/* ---------- plots ---------- */
 const sc11=$('ed-s11'),q1=sc11.getContext('2d'),pc=$('ed-pat'),q2=pc.getContext('2d');
 function plotS11(){const [w,hh]=fit(sc11,q1);q1.clearRect(0,0,w,hh);if(!res)return;const {sw,f0}=res,m=30,x=f=>m+(f-sw[0][0])/(sw.at(-1)[0]-sw[0][0])*(w-m-8),y=d=>8+(-d/30)*(hh-30);
  q1.strokeStyle=col('--line');q1.fillStyle=col('--mut');q1.font='11px Red Hat Text,sans-serif';for(const d of [0,-10,-20,-30]){q1.beginPath();q1.moveTo(m,y(d));q1.lineTo(w-8,y(d));q1.stroke();q1.fillText(d,4,y(d)+4)}
@@ -282,6 +346,6 @@ function plotPat(){const [w,hh]=fit(pc,q2);q2.clearRect(0,0,w,hh);if(!res)return
  q2.textAlign='right';q2.fillText('frente',cx-4,12);q2.fillText('atrás',cx-4,hh-4);q2.textAlign='left';
  [[0,col('--acc')],[Math.PI/2,col('--blu')]].forEach(([ph,cl])=>{q2.strokeStyle=cl;q2.lineWidth=2.5;q2.beginPath();for(let i=0;i<=144;i++){const psi=i*2*Math.PI/144;let th=psi,p=ph;if(psi>Math.PI){th=2*Math.PI-psi;p=ph+Math.PI}const g=D(Math.min(th,Math.PI-1e-6),p),rr=r(g),X=cx+rr*Math.sin(psi),Y=cy-rr*Math.cos(psi);i?q2.lineTo(X,Y):q2.moveTo(X,Y)}q2.stroke()});q2.lineWidth=1}
 new ResizeObserver(()=>{plotS11();plotPat()}).observe(pc);
-document.querySelector('#ed-tpl [data-t="dip"]').click();hist=[];hint();
+hint();resize();setTimeout(()=>$('ed-sug').click(),50);
 }
 </script></body></html>

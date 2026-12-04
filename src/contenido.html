@@ -283,9 +283,35 @@
 <h2 id="c16">16. Guías de onda</h2>
 <p>Una guía de onda (waveguide) es un tubo de metal hueco que lleva una onda de radio por dentro sin conductor central. Solo funciona arriba de una frecuencia de corte que depende de su ancho.</p>
 <p><strong>Por qué un tubo puede llevar una onda.</strong> Piensa en la onda rebotando en diagonal entre las paredes mientras avanza. Solo cabe si media longitud de onda cabe a lo ancho del lado mayor. Abajo de esa frecuencia la onda no avanza y se apaga en poca distancia:</p>
-<div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mi>c</mi><mrow><mn>2</mn><mi>a</mi></mrow></mfrac><mspace width="2em"/><mo stretchy="false">(</mo><mi>a</mi><mo>=</mo><mrow><mtext>lado ancho de la gu</mtext><mover accent="true"><mtext>ı</mtext><mo>ˊ</mo></mover><mtext>a rectangular</mtext></mrow><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f_c = \frac{c}{2a} \qquad (a = \text{lado ancho de la guía rectangular})</annotation></semantics></math></span></div>
+<div class="eq"><math display="block"><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mi>c</mi><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math></div>
+<p>a es el lado ancho por dentro de una guía rectangular llena de aire y c = 299 792 458 m/s.</p>
 <div class="scroll"><table><thead><tr><th>Guía</th><th>Lado ancho a</th><th>Corte calculado</th><th>Uso normal</th></tr></thead><tbody><tr><td>WR-284</td><td>72.1 mm</td><td>299 792 458 ÷ (2 × 0.0721) = 2.08 GHz</td><td>radar de 2.6 a 3.95 GHz</td></tr><tr><td>WR-90</td><td>22.9 mm</td><td>299 792 458 ÷ (2 × 0.0229) = 6.56 GHz</td><td>banda X, 8.2 a 12.4 GHz</td></tr><tr><td>Para 433.92 MHz</td><td>a = c ÷ (2f)</td><td>34.5 cm de ancho mínimo</td><td>no práctico</td></tr></tbody></table></div>
 <p>Por eso las guías de onda son cosa de microondas.</p>
+<h3 id="16.1">16.1 Tamaños estándar</h3>
+<p>Las guías rectangulares se nombran WR-xx, donde xx es el lado ancho en centésimas de pulgada: WR-90 mide 0.90 pulgadas = 22.86 mm por dentro. El lado corto b mide casi a/2. Así el segundo modo que aparece es el TE20, al doble del corte del primero, y queda la banda más ancha posible de un solo modo. Con b más chico la guía pierde más y aguanta menos potencia.</p>
+<div class="scroll"><table><thead><tr><th>Guía</th><th>a × b (mm)</th><th>Corte TE10 (calculado)</th><th>Banda de uso</th><th>Pérdida en cobre a media banda (calculada)</th></tr></thead><tbody>
+<tr><td>WR-430</td><td>109.22 × 54.61</td><td>1.372 GHz</td><td>1.70–2.60 GHz</td><td>0.009 dB/m</td></tr>
+<tr><td>WR-340</td><td>86.36 × 43.18</td><td>1.736 GHz</td><td>2.20–3.30 GHz</td><td>0.013 dB/m</td></tr>
+<tr><td>WR-284</td><td>72.14 × 34.04</td><td>2.078 GHz</td><td>2.60–3.95 GHz</td><td>0.018 dB/m</td></tr>
+<tr><td>WR-187</td><td>47.55 × 22.15</td><td>3.152 GHz</td><td>3.95–5.85 GHz</td><td>0.034 dB/m</td></tr>
+<tr><td>WR-137</td><td>34.85 × 15.80</td><td>4.301 GHz</td><td>5.85–8.20 GHz</td><td>0.054 dB/m</td></tr>
+<tr><td>WR-90</td><td>22.86 × 10.16</td><td>6.557 GHz</td><td>8.20–12.40 GHz</td><td>0.106 dB/m</td></tr>
+<tr><td>WR-62</td><td>15.80 × 7.90</td><td>9.487 GHz</td><td>12.4–18.0 GHz</td><td>0.167 dB/m</td></tr>
+<tr><td>WR-42</td><td>10.67 × 4.32</td><td>14.05 GHz</td><td>18.0–26.5 GHz</td><td>0.354 dB/m</td></tr>
+<tr><td>WR-28</td><td>7.11 × 3.56</td><td>21.08 GHz</td><td>26.5–40.0 GHz</td><td>0.559 dB/m</td></tr></tbody></table></div>
+<p>La banda de uso va de unas 1.25 a 1.9 veces el corte. Muy cerca del corte la onda va lenta y pierde mucho; arriba de 2 veces aparece el TE20. Compara con el coaxial: un RG-58 pierde decenas de dB por cada 100 m ya a 1 GHz [sin verificar: revisa la hoja de datos de tu cable], y una WR-90 pierde 0.1 dB/m a 10 GHz.</p>
+<h3 id="16.2">16.2 Materiales</h3>
+<p>La corriente de la guía corre por la cara interior de las paredes, en una capa de pocas micras llamada profundidad de piel: δ = 1/√(π f μ0 σ). En cobre da 0.66 µm a 10 GHz y 1.35 µm a 2.4 GHz. La pérdida crece con √(1/σ), así que importa el metal de esa capa, no el del cuerpo.</p>
+<div class="scroll"><table><thead><tr><th>Material</th><th>σ (S/m)</th><th>Pérdida comparada con cobre = √(σ<sub>cobre</sub>/σ)</th><th>Para qué</th></tr></thead><tbody>
+<tr><td>Plata</td><td>6.30×10⁷</td><td>0.96×</td><td>Plateado interior de guías de precisión</td></tr>
+<tr><td>Cobre</td><td>5.80×10⁷</td><td>1×</td><td>Guías de laboratorio</td></tr>
+<tr><td>Oro</td><td>4.10×10⁷</td><td>1.19×</td><td>Baño que no se oxida, en conectores y guías chicas</td></tr>
+<tr><td>Aluminio puro</td><td>3.77×10⁷</td><td>1.24×</td><td>Ligero: aviones, satélites, radares</td></tr>
+<tr><td>Latón</td><td>≈1.5×10⁷ [sin verificar]</td><td>≈2×</td><td>Fácil de maquinar; casi siempre se platea</td></tr></tbody></table></div>
+<p>Valores de σ de cobre, plata, oro y aluminio: Pozar, <i>Microwave Engineering</i>, 4.ª ed., apéndice F. Una superficie rugosa, con picos más grandes que δ, alarga el camino de la corriente y pierde más que lo calculado.</p>
+<h3 id="16.3">16.3 Hacer una guía con lo que tienes</h3>
+<p>Una lata o un tubo de metal es una guía circular. Su primer modo es el TE11, con corte f<sub>c</sub> = 1.841·c/(π D); el segundo es el TM01, en 2.405·c/(π D). Para 2.4 GHz sirve un diámetro de 76 a 92 mm (cortes calculados: TE11 de 2.31 a 1.91 GHz; TM01 de 3.02 a 2.49 GHz). Así se hace la antena de lata (cantenna): un extremo tapado, un conector N o SMA en la pared a λg/4 de la tapa, con el pin entrando unos λ/4. El simulador de abajo calcula esas medidas para tu tubo.</p>
+
 <p><strong>Modos.</strong> Cada forma en que el campo se puede acomodar dentro del tubo es un modo. Las guías se usan en el rango donde solo cabe el primero (TE10), porque varios modos viajando a distintas velocidades deforman la señal.</p>
 <p><strong>Para qué se usan.</strong> A frecuencias altas pierden menos que el coaxial y aguantan mucha más potencia: no hay conductor central delgado ni aislante que se caliente.</p>
 <p><strong>Guías y antenas:</strong></p>

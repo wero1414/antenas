@@ -455,15 +455,92 @@ a{color:var(--blu)}
 <h2 id="c16">16. Guías de onda</h2>
 <p>Una guía de onda (waveguide) es un tubo de metal hueco que lleva una onda de radio por dentro sin conductor central. Solo funciona arriba de una frecuencia de corte que depende de su ancho.</p>
 <p><strong>Por qué un tubo puede llevar una onda.</strong> Piensa en la onda rebotando en diagonal entre las paredes mientras avanza. Solo cabe si media longitud de onda cabe a lo ancho del lado mayor. Abajo de esa frecuencia la onda no avanza y se apaga en poca distancia:</p>
-<div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mi>c</mi><mrow><mn>2</mn><mi>a</mi></mrow></mfrac><mspace width="2em"/><mo stretchy="false">(</mo><mi>a</mi><mo>=</mo><mrow><mtext>lado ancho de la gu</mtext><mover accent="true"><mtext>ı</mtext><mo>ˊ</mo></mover><mtext>a rectangular</mtext></mrow><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f_c = \frac{c}{2a} \qquad (a = \text{lado ancho de la guía rectangular})</annotation></semantics></math></span></div>
+<div class="eq"><math display="block"><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mfrac><mi>c</mi><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math></div>
+<p>a es el lado ancho por dentro de una guía rectangular llena de aire y c = 299 792 458 m/s.</p>
 <div class="scroll"><table><thead><tr><th>Guía</th><th>Lado ancho a</th><th>Corte calculado</th><th>Uso normal</th></tr></thead><tbody><tr><td>WR-284</td><td>72.1 mm</td><td>299 792 458 ÷ (2 × 0.0721) = 2.08 GHz</td><td>radar de 2.6 a 3.95 GHz</td></tr><tr><td>WR-90</td><td>22.9 mm</td><td>299 792 458 ÷ (2 × 0.0229) = 6.56 GHz</td><td>banda X, 8.2 a 12.4 GHz</td></tr><tr><td>Para 433.92 MHz</td><td>a = c ÷ (2f)</td><td>34.5 cm de ancho mínimo</td><td>no práctico</td></tr></tbody></table></div>
 <p>Por eso las guías de onda son cosa de microondas.</p>
+<h3 id="16.1">16.1 Tamaños estándar</h3>
+<p>Las guías rectangulares se nombran WR-xx, donde xx es el lado ancho en centésimas de pulgada: WR-90 mide 0.90 pulgadas = 22.86 mm por dentro. El lado corto b mide casi a/2. Así el segundo modo que aparece es el TE20, al doble del corte del primero, y queda la banda más ancha posible de un solo modo. Con b más chico la guía pierde más y aguanta menos potencia.</p>
+<div class="scroll"><table><thead><tr><th>Guía</th><th>a × b (mm)</th><th>Corte TE10 (calculado)</th><th>Banda de uso</th><th>Pérdida en cobre a media banda (calculada)</th></tr></thead><tbody>
+<tr><td>WR-430</td><td>109.22 × 54.61</td><td>1.372 GHz</td><td>1.70–2.60 GHz</td><td>0.009 dB/m</td></tr>
+<tr><td>WR-340</td><td>86.36 × 43.18</td><td>1.736 GHz</td><td>2.20–3.30 GHz</td><td>0.013 dB/m</td></tr>
+<tr><td>WR-284</td><td>72.14 × 34.04</td><td>2.078 GHz</td><td>2.60–3.95 GHz</td><td>0.018 dB/m</td></tr>
+<tr><td>WR-187</td><td>47.55 × 22.15</td><td>3.152 GHz</td><td>3.95–5.85 GHz</td><td>0.034 dB/m</td></tr>
+<tr><td>WR-137</td><td>34.85 × 15.80</td><td>4.301 GHz</td><td>5.85–8.20 GHz</td><td>0.054 dB/m</td></tr>
+<tr><td>WR-90</td><td>22.86 × 10.16</td><td>6.557 GHz</td><td>8.20–12.40 GHz</td><td>0.106 dB/m</td></tr>
+<tr><td>WR-62</td><td>15.80 × 7.90</td><td>9.487 GHz</td><td>12.4–18.0 GHz</td><td>0.167 dB/m</td></tr>
+<tr><td>WR-42</td><td>10.67 × 4.32</td><td>14.05 GHz</td><td>18.0–26.5 GHz</td><td>0.354 dB/m</td></tr>
+<tr><td>WR-28</td><td>7.11 × 3.56</td><td>21.08 GHz</td><td>26.5–40.0 GHz</td><td>0.559 dB/m</td></tr></tbody></table></div>
+<p>La banda de uso va de unas 1.25 a 1.9 veces el corte. Muy cerca del corte la onda va lenta y pierde mucho; arriba de 2 veces aparece el TE20. Compara con el coaxial: un RG-58 pierde decenas de dB por cada 100 m ya a 1 GHz [sin verificar: revisa la hoja de datos de tu cable], y una WR-90 pierde 0.1 dB/m a 10 GHz.</p>
+<h3 id="16.2">16.2 Materiales</h3>
+<p>La corriente de la guía corre por la cara interior de las paredes, en una capa de pocas micras llamada profundidad de piel: δ = 1/√(π f μ0 σ). En cobre da 0.66 µm a 10 GHz y 1.35 µm a 2.4 GHz. La pérdida crece con √(1/σ), así que importa el metal de esa capa, no el del cuerpo.</p>
+<div class="scroll"><table><thead><tr><th>Material</th><th>σ (S/m)</th><th>Pérdida comparada con cobre = √(σ<sub>cobre</sub>/σ)</th><th>Para qué</th></tr></thead><tbody>
+<tr><td>Plata</td><td>6.30×10⁷</td><td>0.96×</td><td>Plateado interior de guías de precisión</td></tr>
+<tr><td>Cobre</td><td>5.80×10⁷</td><td>1×</td><td>Guías de laboratorio</td></tr>
+<tr><td>Oro</td><td>4.10×10⁷</td><td>1.19×</td><td>Baño que no se oxida, en conectores y guías chicas</td></tr>
+<tr><td>Aluminio puro</td><td>3.77×10⁷</td><td>1.24×</td><td>Ligero: aviones, satélites, radares</td></tr>
+<tr><td>Latón</td><td>≈1.5×10⁷ [sin verificar]</td><td>≈2×</td><td>Fácil de maquinar; casi siempre se platea</td></tr></tbody></table></div>
+<p>Valores de σ de cobre, plata, oro y aluminio: Pozar, <i>Microwave Engineering</i>, 4.ª ed., apéndice F. Una superficie rugosa, con picos más grandes que δ, alarga el camino de la corriente y pierde más que lo calculado.</p>
+<h3 id="16.3">16.3 Hacer una guía con lo que tienes</h3>
+<p>Una lata o un tubo de metal es una guía circular. Su primer modo es el TE11, con corte f<sub>c</sub> = 1.841·c/(π D); el segundo es el TM01, en 2.405·c/(π D). Para 2.4 GHz sirve un diámetro de 76 a 92 mm (cortes calculados: TE11 de 2.31 a 1.91 GHz; TM01 de 3.02 a 2.49 GHz). Así se hace la antena de lata (cantenna): un extremo tapado, un conector N o SMA en la pared a λg/4 de la tapa, con el pin entrando unos λ/4. El simulador de abajo calcula esas medidas para tu tubo.</p>
+
 <p><strong>Modos.</strong> Cada forma en que el campo se puede acomodar dentro del tubo es un modo. Las guías se usan en el rango donde solo cabe el primero (TE10), porque varios modos viajando a distintas velocidades deforman la señal.</p>
 <p><strong>Para qué se usan.</strong> A frecuencias altas pierden menos que el coaxial y aguantan mucha más potencia: no hay conductor central delgado ni aislante que se caliente.</p>
 <p><strong>Guías y antenas:</strong></p>
 <ul><li><p><strong>Antena de corneta (horn):</strong> una guía que se abre poco a poco. La apertura gradual adapta la onda de adentro al espacio libre: radia hacia un lado con mucha ganancia y en una banda muy ancha. Se usan como antenas de referencia para calibrar otras.</p></li><li><p><strong>Ranuras:</strong> ranuras cortadas en la pared de una guía radian; filas de ranuras forman las antenas planas de radar.</p></li><li><p><strong>Transición coaxial a guía:</strong> una puntita que entra al tubo, que no es más que un monopolo pequeño adentro de la guía.</p></li></ul>
 <p><strong>El coaxial también tiene límite.</strong> Cuando su circunferencia se acerca a una λ empieza a llevar modos extra. Eso, más la precisión del conector, es por qué el SMA llega a unos 18 GHz y existen conectores más finos (2.92 mm, 1.85 mm) para frecuencias mayores.</p>
 <p><strong>La conexión con las PCB.</strong> Una pista con tierra a los dos lados unida con filas de vías (perforaciones metalizadas que conectan la tierra de arriba con la de abajo), llamada CPWG, se comporta en parte como guía de onda. La separación entre vías debe ser mucho menor que λ, o la energía se escapa entre ellas.</p>
+<style>#lab-wg .out strong{white-space:normal;font-size:19px;line-height:1.2}</style><div class="lab sim" id="lab-wg"><h4>Simulador de guía de onda</h4><p class="why">Elige la forma, el tamaño, el material y la frecuencia. Ves qué modos pasan, cuánto pierde por metro, la longitud de onda adentro y dónde poner la puntita del coaxial. La animación es el campo eléctrico del primer modo visto desde arriba: la onda entra por la izquierda.</p>
+<div class="grid">
+<label>Forma<select id="wg-s"><option value="r">Rectangular</option><option value="c">Circular (tubo, lata)</option></select></label>
+<label>Guía estándar<select id="wg-std"><option value="">— a mano —</option><option value="109.22,54.61">WR-430</option><option value="86.36,43.18">WR-340</option><option value="72.14,34.04">WR-284</option><option value="47.55,22.15">WR-187</option><option value="34.85,15.8">WR-137</option><option value="22.86,10.16" selected>WR-90</option><option value="15.8,7.9">WR-62</option><option value="10.67,4.32">WR-42</option><option value="7.11,3.56">WR-28</option></select></label>
+<label><span id="wg-al">Lado ancho a (mm)</span><input id="wg-a" type="number" value="22.86" step="0.01" min="1"></label>
+<label id="wg-bl">Lado corto b (mm)<input id="wg-b" type="number" value="10.16" step="0.01" min="0.5"></label>
+<label>Material de las paredes<select id="wg-m"><option value="6.30e7">Plata (6.30×10⁷ S/m)</option><option value="5.80e7" selected>Cobre (5.80×10⁷ S/m)</option><option value="4.10e7">Oro (4.10×10⁷ S/m)</option><option value="3.77e7">Aluminio puro (3.77×10⁷ S/m)</option><option value="1.50e7">Latón (≈1.5×10⁷ S/m) [sin verificar]</option><option value="1.40e6">Acero inoxidable (≈1.4×10⁶ S/m) [sin verificar]</option></select></label>
+<label>Relleno<select id="wg-d"><option value="1,0">Aire</option><option value="2.1,0.0002">PTFE (εr 2.1, tan δ 0.0002)</option></select></label>
+<label>Frecuencia <b id="wg-fv"></b><input id="wg-f" type="range" min="8" max="10.7" step="0.001" value="10"></label>
+<label>Largo del tramo (m)<input id="wg-L" type="number" value="1" step="0.1" min="0.01"></label>
+</div>
+<canvas id="wg-cv" style="height:170px;margin-top:10px"></canvas>
+<div class="out"><div><span>Estado</span><strong id="wg-st"></strong></div><div><span>Corte del primer modo</span><strong id="wg-fc"></strong></div><div><span>Banda de un solo modo</span><strong id="wg-sb"></strong></div><div><span>λ adentro (λg)</span><strong id="wg-lg"></strong></div><div><span>Pérdida</span><strong id="wg-at"></strong></div><div><span>Profundidad de piel</span><strong id="wg-sk"></strong></div></div>
+<p class="steps" id="wg-modes"></p><p class="steps" id="wg-pr"></p>
+<p class="steps">Fórmulas (Pozar, <i>Microwave Engineering</i>, 4.ª ed., cap. 3). Corte: rectangular f<sub>c,mn</sub> = c/(2√εr)·√((m/a)² + (n/b)²); circular f<sub>c</sub> = p·c/(2π r √εr), con p = 1.841 (TE11), 2.405 (TM01), 3.054 (TE21), 3.832 (TE01 y TM11). λg = λ/√(1 − (fc/f)²), con λ medida dentro del relleno. Pérdida en las paredes del modo TE10: α = Rs(2bπ² + a³k²)/(a³ b β k η), con Rs = √(π f μ0 / σ). En el TE11 circular: α = Rs(kc² + k²/(p² − 1))/(a k η β). En el relleno: α = k² tan δ/(2β). Abajo del corte la onda no avanza: decae 8.686·√(kc² − k²) dB por metro. Comprobación: WR-90 de cobre a 10 GHz da 0.108 dB/m.</p>
+<script>{
+const $=id=>document.getElementById(id),fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('es-MX',{maximumFractionDigits:d}):'—';
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+const C=299792458,MU=4e-7*Math.PI,ETA0=376.730;const cv=$('wg-cv'),c=cv.getContext('2d');let t=0,S=null;
+const fit=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;c.setTransform(d,0,0,d,0,0)};new ResizeObserver(fit).observe(cv);fit();
+const ff=f=>f>=1e9?fmt(f/1e9,3)+' GHz':fmt(f/1e6,1)+' MHz';
+function modes(sh,a,b,er){const s=C/(2*Math.sqrt(er)),L=[];
+ if(sh==='r'){for(let m=0;m<=3;m++)for(let n=0;n<=3;n++){if(!m&&!n)continue;const fc=s*Math.hypot(m/a,n/b);if(m&&n)L.push(['TE'+m+n+' y TM'+m+n,fc]);else L.push(['TE'+m+n,fc])}}
+ else{const r=a/2;[['TE11',1.8412],['TM01',2.4049],['TE21',3.0542],['TE01 y TM11',3.8317],['TE31',4.2012]].forEach(([n,p])=>L.push([n,p*C/(2*Math.PI*r*Math.sqrt(er))]))}
+ return L.sort((x,y)=>x[1]-y[1]).slice(0,5)}
+function calc(){const sh=$('wg-s').value,a=+$('wg-a').value/1000,b=+$('wg-b').value/1000,sg=+$('wg-m').value,[er,td]=$('wg-d').value.split(',').map(Number),f=10**+$('wg-f').value,Lm=+$('wg-L').value;
+ const M=modes(sh,a,b,er),fc=M[0][1],f2=M[1][1],k=2*Math.PI*f*Math.sqrt(er)/C,kc=2*Math.PI*fc*Math.sqrt(er)/C,eta=ETA0/Math.sqrt(er),Rs=Math.sqrt(Math.PI*f*MU/sg),sk=1/Math.sqrt(Math.PI*f*MU*sg);
+ let beta=null,al=null,dec=null;if(f>fc){beta=Math.sqrt(k*k-kc*kc);let ac;if(sh==='r')ac=Rs*(2*b*Math.PI**2+a**3*k*k)/(a**3*b*beta*k*eta);else{const r=a/2,p=1.8412;ac=Rs*(kc*kc+k*k/(p*p-1))/(r*k*eta*beta)}al=(ac+k*k*td/(2*beta))*8.686}else dec=8.686*Math.sqrt(kc*kc-k*k);
+ const lg=beta?2*Math.PI/beta:Infinity,l0=C/f;
+ S={sh,a,b,f,fc,beta,dec,lg};
+ $('wg-fv').textContent=ff(f);$('wg-fc').textContent=M[0][0]+': '+ff(fc);$('wg-sb').textContent=ff(fc)+' a '+ff(f2);
+ const n=M.filter(m=>m[1]<f).length;$('wg-st').textContent=!beta?'no pasa (abajo del corte)':n>1?`pasan ${n} modos: mala señal`:'pasa, un solo modo';
+ $('wg-lg').textContent=beta?fmt(lg*1000,1)+' mm':'—';$('wg-at').textContent=beta?fmt(al,3)+' dB/m · '+fmt(al*Lm,2)+' dB en '+fmt(Lm,2)+' m':fmt(dec/100,1)+' dB por cm (se apaga)';
+ $('wg-sk').textContent=fmt(sk*1e6,2)+' µm';
+ $('wg-modes').textContent='Primeros modos y su corte: '+M.map(m=>`${m[0]} ${ff(m[1])}${m[1]<f?' (pasa)':''}`).join(' · ')+'. Para trabajar bien, quédate entre 1.25 y 1.9 veces el corte del primer modo: más abajo pierde mucho y la onda va lenta; más arriba aparece el segundo modo.';
+ $('wg-pr').textContent=beta?`Transición desde coaxial: cierra un extremo con una tapa de metal. Pon la puntita (el pin central del conector, sin malla) a λg/4 = ${fmt(lg/4*1000,1)} mm de la tapa, ${sh==='r'?'en el centro del lado ancho, ':''}entrando unos λ/4 = ${fmt(l0/4/Math.sqrt(er)*1000,1)} mm para empezar [regla práctica, sin verificar], y ajusta el largo midiendo S11. La malla del conector va soldada a la pared. Las paredes deben tener metal de por lo menos unas 3 a 5 profundidades de piel (${fmt(5*sk*1e6,1)} µm) [regla práctica, sin verificar]; por eso un plateado delgado basta y por eso una superficie rugosa pierde más.`:'Abajo del corte no se puede usar: agranda la guía o sube la frecuencia.'}
+function draw(){const W=cv.clientWidth,H=cv.clientHeight;c.clearRect(0,0,W,H);if(!S)return;const m=14,x0=m,x1=W-m,y0=22,y1=H-22,acc=[224,17,95],blu=[60,120,230];
+ const span=S.beta?3*S.lg:Math.min(0.2,6/(S.dec/8.686));const img=c.createImageData(1,1);
+ const nx=Math.floor((x1-x0)/3),ny=Math.floor((y1-y0)/3);
+ for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const xm=i/nx*span,yy=(j+0.5)/ny,tr=Math.sin(Math.PI*yy);let v;
+  if(S.beta)v=tr*Math.cos(t-S.beta*xm);else v=tr*Math.exp(-S.dec/8.686*xm)*Math.cos(t);
+  const cl=v>0?acc:blu,al=Math.min(1,Math.abs(v));c.fillStyle=`rgba(${cl[0]},${cl[1]},${cl[2]},${al})`;c.fillRect(x0+i*3,y0+j*3,3,3)}
+ c.strokeStyle=col('--ink');c.lineWidth=3;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y0);c.moveTo(x0,y0+ny*3);c.lineTo(x1,y0+ny*3);c.stroke();
+ c.fillStyle=col('--mut');c.font='12px Red Hat Text, sans-serif';c.fillText(S.beta?`3 λg = ${fmt(3*S.lg*1000,0)} mm de guía · magenta y azul = campo en sentidos opuestos`:`${fmt(span*1000,0)} mm: la onda se apaga, no avanza`,x0,14);
+ c.fillText(S.sh==='r'?`lado ancho a = ${fmt(S.a*1000,2)} mm (de arriba a abajo)`:`diámetro = ${fmt(S.a*1000,1)} mm`,x0,H-6)}
+const loop=()=>{t+=0.08;draw();requestAnimationFrame(loop)};
+const shape=()=>{const r=$('wg-s').value==='r';$('wg-bl').style.display=r?'':'none';$('wg-std').disabled=!r;$('wg-al').textContent=r?'Lado ancho a (mm)':'Diámetro interior (mm)';if(!r&&+$('wg-a').value<30){$('wg-a').value=92;$('wg-f').value=Math.log10(2.437e9)}calc()};
+$('wg-std').addEventListener('change',e=>{if(!e.target.value)return;const [a,b]=e.target.value.split(',');$('wg-a').value=a;$('wg-b').value=b;const fc=C/(2*a/1000);$('wg-f').value=Math.log10(fc*1.5);calc()});
+$('wg-s').addEventListener('change',shape);['wg-a','wg-b'].forEach(i=>$(i).addEventListener('input',()=>{$('wg-std').value='';calc()}));['wg-m','wg-d','wg-f','wg-L'].forEach(i=>$(i).addEventListener('input',calc));
+calc();requestAnimationFrame(loop)}
+</script></div>
 <h2 id="c17">17. Laboratorios</h2>
 <p>Antenas se aprenden cambiando una cosa y viendo qué pasa en el VNA. Haz los laboratorios en orden y anota lo que ves antes de leer el resultado esperado.</p>
 <p>Material: tu VNA, un SDR (HackRF u otro) para comparar potencia recibida, coaxial RG316 o RG58, conectores SMA, alambre de cobre, una lámina de aluminio de unos 50 × 50 cm, ferritas de clip, NEC2 (4nec2 o necpp) y bobinas y capacitores 0603.</p>
