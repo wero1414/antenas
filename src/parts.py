@@ -493,3 +493,45 @@ $('wg-std').addEventListener('change',e=>{if(!e.target.value)return;const [a,b]=
 $('wg-s').addEventListener('change',shape);['wg-a','wg-b'].forEach(i=>$(i).addEventListener('input',()=>{$('wg-std').value='';calc()}));['wg-m','wg-d','wg-f','wg-L'].forEach(i=>$(i).addEventListener('input',calc));
 calc();requestAnimationFrame(loop)}
 </script></div>"""
+
+LAB2_JS = r"""<script>{
+const $=id=>document.getElementById(id),fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('es-MX',{maximumFractionDigits:d}):'—';
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+const fit=(el)=>{const ctx=el.getContext('2d'),r=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=r.width*d;el.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return[ctx,r.width,r.height]};
+const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10((nr*nr+z[1]*z[1])/d)};
+/* IFA */
+{const D=__IFA__,cv=$('ifa-cv'),ch=$('ifa-ch');if(cv){
+ const draw=()=>{const li=+$('ifa-l').value,si=+$('ifa-s').value,L=D.L[li],s=D.s[si],Z=D.Z[li][si];
+  $('ifa-lv').textContent=L+' mm';$('ifa-sv').textContent=s+' mm';
+  let bi=0;Z.forEach((z,i)=>{if(s11(z)<s11(Z[bi]))bi=i});const k=D.f.indexOf(2450),z=Z[k];
+  $('ifa-fr').textContent=D.f[bi]+' MHz ('+fmt(s11(Z[bi]),1)+' dB)';$('ifa-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('ifa-s11').textContent=fmt(s11(z),1)+' dB';
+  // geometry: ground 40x25 mm below y=0, antenna above
+  let [c,W,H]=fit(cv);c.clearRect(0,0,W,H);const sc=Math.min((W-20)/40,(H-20)/(25*0.45+7)),ox=(W-40*sc)/2,oy=10+7*sc;const P=(x,y)=>[ox+x*sc,oy-y*sc];
+  c.fillStyle='#b87333';c.globalAlpha=0.35;c.fillRect(ox,oy,40*sc,H-oy-4);c.globalAlpha=1;c.fillStyle=col('--mut');c.font='12px Red Hat Text,sans-serif';c.fillText('plano de tierra (la otra mitad de la antena)',ox+6,oy+18);
+  c.strokeStyle='#d9822b';c.lineWidth=Math.max(2,0.9*sc);c.lineCap='square';c.beginPath();c.moveTo(...P(2.5,0));c.lineTo(...P(2.5,5));c.lineTo(...P(2.5+L,5));c.moveTo(...P(2.5+s,0));c.lineTo(...P(2.5+s,5));c.stroke();
+  const q=P(2.5+s,1.2);c.fillStyle='#fff';c.strokeStyle=col('--ink');c.lineWidth=1.5;c.beginPath();c.arc(q[0],q[1],6,0,7);c.fill();c.stroke();
+  c.fillStyle=col('--mut');c.fillText('corto',P(2.5,0)[0]-2,P(0,6.2)[1]);c.fillText('toma',q[0]+8,q[1]+4);c.textAlign='right';c.fillText('brazo '+L+' mm',P(2.5+L,6.2)[0],P(0,6.2)[1]);c.textAlign='left';
+  // S11 chart
+  [c,W,H]=fit(ch);c.clearRect(0,0,W,H);const m=30,x=f=>m+(f-2000)/1000*(W-m-8),y=d=>8+(-d/30)*(H-30);
+  c.fillStyle=col('--line');c.fillRect(x(2400),8,x(2483.5)-x(2400),H-30);
+  c.strokeStyle=col('--line');c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';for(const d of [0,-10,-20,-30]){c.beginPath();c.moveTo(m,y(d));c.lineTo(W-8,y(d));c.stroke();c.fillText(d,4,y(d)+4)}
+  c.fillText('2000 MHz',m,H-4);c.textAlign='right';c.fillText('3000 MHz',W-8,H-4);c.textAlign='left';
+  c.strokeStyle=col('--acc');c.lineWidth=2.5;c.beginPath();Z.forEach((z,i)=>{const d=Math.max(-30,s11(z));i?c.lineTo(x(D.f[i]),y(d)):c.moveTo(x(D.f[i]),y(d))});c.stroke();c.lineWidth=1};
+ ['ifa-l','ifa-s'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv);}}
+/* NFC */
+{const cv=$('nf-cv');if(cv){const MU=4e-7*Math.PI,F=13.56e6,W0=2*Math.PI*F,RHO=1.72e-8;
+ const calc=()=>{const dout=+$('nf-d').value/1000,N=+$('nf-n').value,w=+$('nf-w').value/1000,s=+$('nf-s').value/1000,t=+$('nf-t').value*1e-6,Cc=+$('nf-c').value*1e-12,I=+$('nf-i').value/1000;
+  const din=dout-2*N*w-2*(N-1)*s;if(din<=0){$('nf-st').textContent='No caben tantas vueltas: el hueco del centro queda negativo.';return}
+  const davg=(dout+din)/2,rho=(dout-din)/(dout+din),L=2.34*MU*N*N*davg/(1+2.75*rho);
+  const Ct=1/(W0*W0*L),Cx=Ct-Cc,len=4*N*davg,dl=Math.sqrt(RHO/(Math.PI*F*MU)),R=RHO*len/(w*Math.min(t,2*dl)),Q=W0*L/R,bw=F/Q;
+  const Hz=z=>N*I*davg*davg/(2*Math.PI*(z*z+davg*davg/4)*Math.sqrt(z*z+davg*davg/2));
+  let r=null;for(let z=0;z<=0.3;z+=0.0005){if(Hz(z)<1.5){r=z;break}}
+  $('nf-L').textContent=fmt(L*1e6,2)+' µH';$('nf-C').textContent=fmt(Ct*1e12,1)+' pF';$('nf-Cx').textContent=Cx>=0?fmt(Cx*1e12,1)+' pF':'demasiada L: quita vueltas';
+  $('nf-Q').textContent=fmt(Q,0);$('nf-bw').textContent=fmt(bw/1e3,0)+' kHz';$('nf-r').textContent=Hz(0)<1.5?'ni en el centro':r==null?'más de 30 cm':fmt(r*100,1)+' cm';
+  $('nf-st').textContent=`Hueco interior ${fmt(din*1000,1)} mm, cobre de ${fmt(len*1000,0)} mm. R ≈ ${fmt(R,2)} Ω, contando la profundidad de piel de ${fmt(dl*1e6,1)} µm a 13.56 MHz y sin el efecto de proximidad entre vueltas; la R real es mayor y el Q real menor [estimación]. `+(bw<1.7e6?`El ancho de banda queda menor que 2 × 848 kHz = 1.7 MHz: para un lector conviene bajar el Q con una resistencia en serie de unos ${fmt(W0*L/(F/1.7e6)-R,1)} Ω.`:'El ancho de banda cubre las bandas laterales de ±848 kHz.')+` Campo en el centro con ${fmt(I*1000,0)} mA: ${fmt(Hz(0),2)} A/m.`;
+  const [c,Wd,H]=fit(cv);c.clearRect(0,0,Wd,H);const m=34,zmax=0.1,x=z=>m+z/zmax*(Wd-m-8),hmax=Math.max(8,Hz(0)*1.1),y=h=>8+(1-Math.min(h,hmax)/hmax)*(H-30);
+  c.strokeStyle=col('--line');c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';[0,1.5,7.5].filter(h=>h<=hmax).forEach(h=>{c.beginPath();c.moveTo(m,y(h));c.lineTo(Wd-8,y(h));c.stroke();c.fillText(h+'',4,y(h)+4)});
+  c.fillText('0 cm',m,H-4);c.textAlign='right';c.fillText('10 cm · A/m en el eje',Wd-8,H-4);c.textAlign='left';
+  c.strokeStyle=col('--acc');c.lineWidth=2.5;c.beginPath();for(let i=0;i<=200;i++){const z=zmax*i/200;i?c.lineTo(x(z),y(Hz(z))):c.moveTo(x(z),y(Hz(z)))}c.stroke();c.lineWidth=1};
+ ['nf-d','nf-n','nf-w','nf-s','nf-t','nf-c','nf-i'].forEach(i=>$(i).addEventListener('input',calc));new ResizeObserver(calc).observe(cv)}}
+}</script>"""
