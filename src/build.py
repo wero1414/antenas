@@ -23,8 +23,8 @@ hero = f'''<header class="hero"><h1>Curso de antenas: de la corriente alterna al
 <nav class="bar"><select id="nav" aria-label="Ir al capítulo"><option value="">Ir a un capítulo…</option>{opts}</select><button id="up" type="button" aria-label="Subir">↑</button></nav>'''
 anim = ANIM_JS.replace('__NEC_VDIP__', open('vdip.json').read()).replace('__NEC_REFL__', open('refl.json').read())
 nec = open('necdata.json').read()
-lab2 = '<script>' + open('editor/mom.js').read() + '</script>' + LAB2_JS.replace('__IFA2__', open('ifa2.json').read())
-out = HEAD + TOP + LAB + ANIM_CSS + hero + '<main>' + body + '</main>' + f'<script>const NEC={nec};</script>' + JS + anim + lab2 + '</body></html>'
+lab2 = '<script>' + open('editor/mom.js').read() + '</script><script>' + open('sistema/model.js').read() + '</script>' + LAB2_JS.replace('__IFA2__', open('ifa2.json').read())
+out = HEAD + TOP + LAB + ANIM_CSS + hero + '<main>' + body + '</main>' + f'<script>const NEC={nec};</script>' + JS + anim + lab2 + '<script>' + open('sistema/chain.js').read() + '</script></body></html>'
 os.makedirs('../docs', exist_ok=True)
 open('../docs/index.html', 'w', encoding='utf-8').write(out)
 print('docs/index.html', len(out), 'bytes')

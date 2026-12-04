@@ -272,6 +272,73 @@
 <div class="grid"><label>Ancho del barrido (MHz)<input id="dt-s" type="number" value="500" step="10" min="1"></label><label>Factor de velocidad<input id="dt-v" type="number" value="0.66" step="0.01" min="0.5" max="1"></label><label>Puntos<input id="dt-n" type="number" value="1001" step="1" min="11"></label><label>Pérdida del cable (dB por cada 100 m a esa frecuencia)<input id="dt-a" type="number" value="25" step="1" min="0"></label><label>Largo del cable (m)<input id="dt-L" type="number" value="30" step="1" min="0"></label><label>Pérdida de retorno real de la antena (dB)<input id="dt-r" type="number" value="6" step="0.5" min="0"></label></div>
 <div class="out"><div><span>Resolución</span><strong id="dt-res"></strong></div><div><span>Distancia máxima</span><strong id="dt-max"></strong></div><div><span>Pérdida de una pasada</span><strong id="dt-one"></strong></div><div><span>Pérdida de retorno que lees al principio</span><strong id="dt-rl"></strong></div></div></div>
 <p><strong>Seguridad del equipo.</strong> Nunca conectes el puerto a un transmisor encendido ni a una antena junto a un transmisor potente: el puerto aguanta poca potencia. Revisa el máximo de entrada en la hoja de datos de tu modelo antes de medir en un sitio con equipos al aire.</p>
+<h3 id="126-la-cadena-completa">12.6 La cadena completa: del generador a la antena</h3>
+<p>Todo lo anterior junto, como en el banco de trabajo: un generador con su señal y su tierra, el coaxial, el balun o la ferrita, la red de adaptación y la antena. Cambia cualquier pieza y mira qué le pasa a la impedancia en cada punto, a la onda dentro del cable, a la carta de Smith y a la potencia que de verdad sale como onda. Lo que ves en el punto "generador" es lo que mide tu JDSU conectado en lugar del generador.</p>
+<style>#sy .out strong{white-space:normal;font-size:19px;line-height:1.2}#sy h4.step{font:700 18px "Red Hat Display",sans-serif;margin:16px 0 6px}#sy .exp{font-size:14px;color:var(--mut);margin:4px 0 0}#sy table{width:100%;border-collapse:collapse;font-size:14px}#sy td,#sy th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}#sy .bar{display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:6px;align-items:center;font-size:14px;margin:4px 0}#sy .bar i{display:block;height:14px;border-radius:4px;background:var(--acc)}</style>
+<div class="lab sim" id="sy"><canvas id="sy-cv" style="height:250px"></canvas>
+<p class="exp">Azul: onda que va del generador a la antena. Naranja: onda que rebota. Los puntos son más densos donde hay más potencia. Magenta en la malla: corriente que se sale por fuera del coaxial (modo común). Los anillos: lo que sale como onda.</p>
+
+<h4 class="step" style="margin-top:16px">1. Generador</h4>
+<div class="grid">
+<label>Frecuencia (MHz)<input id="syg-f" type="number" value="433.92" step="any" min="1"></label>
+<label>Potencia disponible (dBm)<input id="syg-p" type="number" value="10" step="1"></label>
+<label>Resistencia interna Rs (Ω)<input id="syg-rs" type="number" value="50" step="1" min="1"></label>
+<label>Barrido: desde (MHz)<input id="syg-f1" type="number" value="350" step="any"></label>
+<label>hasta (MHz)<input id="syg-f2" type="number" value="520" step="any"></label>
+</div>
+<p class="exp">El generador tiene dos terminales: la señal va al centro del coaxial y la tierra (GND) a la malla. Potencia disponible = la que entregaría a una carga de exactamente Rs.</p>
+
+<h4 class="step" style="margin-top:16px">2. Cable coaxial</h4>
+<div class="grid">
+<label>Tipo<select id="syc-t"><option value="rg58">RG-58 (50 Ω)</option><option value="rg174">RG-174 (50 Ω, delgado)</option><option value="rg316">RG-316 (50 Ω, teflón)</option><option value="lmr195">LMR-195 (50 Ω)</option><option value="lmr400">LMR-400 (50 Ω, grueso)</option><option value="rg6">RG-6 (75 Ω, TV)</option><option value="custom">Personalizado</option></select></label>
+<label>Largo (m)<input id="syc-l" type="number" value="1" step="0.05" min="0"></label>
+<label>Impedancia Z0 (Ω)<input id="syc-z" type="number" value="50" step="1"></label>
+<label>Factor de velocidad<input id="syc-v" type="number" value="0.66" step="0.01" min="0.3" max="1"></label>
+<label>Pérdida (dB por 100 m a 100 MHz)<input id="syc-a" type="number" value="16" step="0.1" min="0"></label>
+</div>
+<p class="exp">Valores típicos [revisa la hoja de datos de tu cable]. La pérdida se escala con √f (dominan las pérdidas del cobre).</p>
+
+<h4 class="step" style="margin-top:16px">3. Balun o ferrita</h4>
+<div class="grid">
+<label>Qué hay entre el coaxial y la antena<select id="syb-t"><option value="none">Nada: el coaxial va directo</option><option value="fer">Ferrita en el coaxial</option><option value="b11">Balun de corriente 1:1</option><option value="b41">Balun 4:1 (200 Ω → 50 Ω)</option></select></label>
+<label id="syb-zl">Impedancia de la ferrita a tu frecuencia (Ω, de su hoja de datos)<input id="syb-z" type="number" value="300" step="10" min="0"></label>
+<label id="syb-ll">Pérdida del balun (dB)<input id="syb-l" type="number" value="0.3" step="0.05" min="0"></label>
+</div>
+<p class="exp">Sin balun, la malla del coaxial se modela como un alambre más pegado a un brazo de la antena, del largo del cable (hasta 1.5 λ). Por ahí se escapa corriente que radia y cambia la impedancia. La ferrita pone su impedancia en serie en esa malla.</p>
+
+<h4 class="step" style="margin-top:16px">4. Red de adaptación</h4>
+<div class="grid"><label>Red<select id="sym-t"><option value="none">Ninguna</option><option value="auto">Red L automática para tu frecuencia (valores E24)</option></select></label></div>
+<p class="exp" id="sym-d"></p>
+
+<h4 class="step" style="margin-top:16px">5. Antena</h4>
+<div class="grid">
+<label>Tipo<select id="sya-t"><option value="dip">Dipolo de alambre</option><option value="pcb">Dipolo impreso en FR-4</option><option value="refl">Dipolo con placa metálica detrás</option><option value="mono">Monopolo λ/4 sobre plano de tierra grande</option><option value="r50">Carga de 50 Ω (para probar el cable)</option><option value="open">Punta abierta</option><option value="short">Punta en corto</option><option value="rx">Impedancia fija R + jX</option></select></label>
+<label id="sya-ll">Largo total (cm)<input id="sya-l" type="number" value="32.6" step="0.1" min="0.5"></label>
+<label id="sya-dl">Diámetro del alambre o ancho de pista (mm)<input id="sya-d" type="number" value="2" step="0.1" min="0.1"></label>
+<label id="sya-el" style="display:none">εeff del FR-4<input id="sya-e" type="number" value="1.6" step="0.01" min="1"></label>
+<label id="sya-hl" style="display:none">Distancia a la placa (mm)<input id="sya-h" type="number" value="80" step="1" min="2"></label>
+<label id="sya-rl" style="display:none">R (Ω)<input id="sya-r" type="number" value="25" step="1"></label>
+<label id="sya-xl" style="display:none">X (Ω)<input id="sya-x" type="number" value="30" step="1"></label>
+</div>
+<div class="row"><button type="button" id="sya-tune">Ajustar el largo para que resuene en tu frecuencia</button></div>
+
+<h4 class="step" style="margin-top:16px">Resultado en tu frecuencia</h4>
+<p class="steps" id="sy-st"></p>
+<div id="sy-bars"></div>
+<div class="scroll"><table id="sy-tab"></table></div>
+<p class="steps" id="sy-cm"></p>
+
+<h4 class="step" style="margin-top:16px">Onda en el cable</h4>
+<canvas id="sy-sw" style="height:170px"></canvas>
+<p class="exp" id="sy-swt"></p>
+
+<h4 class="step" style="margin-top:16px">Carta de Smith del barrido</h4>
+<canvas id="sy-sm" style="height:auto;aspect-ratio:1/1"></canvas>
+<p class="legend"><b style="background:#e0115f"></b>en la antena<b style="background:#7fb0ff"></b>a la entrada del balun<b style="background:#f0a030"></b>en el generador (lo que mide tu JDSU)</p>
+<canvas id="sy-rl" style="height:180px"></canvas>
+<p class="exp">Pérdida de retorno contra frecuencia en los mismos tres puntos. La línea punteada es tu frecuencia.</p>
+<details><summary>Qué tan exacto es</summary><p class="steps">La antena se calcula con el método de momentos de alambre delgado (Harrington, 1968), validado contra NEC2: dipolo de 433.92 MHz, 68 − j12 Ω contra 69.8 − j7.5 Ω. El monopolo sale de la teoría de imágenes: la mitad de la impedancia de un dipolo del doble de largo. La malla del coaxial sin balun se modela como alambre (solo su cara de afuera); la corriente de adentro, la del modo normal, no radia. El FR-4 entra como medio efectivo (εeff). Cable: línea de transmisión con pérdida (Pozar, cap. 2). Balun ideal con pérdida fija. Red L con bobinas de Q = 40 y capacitores de Q = 200 [típicos].</p></details>
+</div>
 <h2 id="c13">13. Balun, corriente de modo común y ferritas</h2>
 <p>El coaxial es desbalanceado (un centro y una malla) y el dipolo es balanceado (dos brazos iguales). Si los conectas directo, parte de la corriente se escapa por el lado de afuera de la malla y el cable se vuelve parte de la antena.</p>
 
