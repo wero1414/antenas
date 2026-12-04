@@ -79,16 +79,17 @@ function dualUI(){const on=DUAL();$('tu-rl1').textContent=on?'R medida en la ban
 function params(){const S=GEO.SHAPES[SHP],pp=S.params(P());pp.forEach(q=>{if(VALS[q.k]==null)VALS[q.k]=q.def});
  $('shp-p').innerHTML=pp.map(q=>`<label>${q.label} <b id="pv-${q.k}"></b><input type="number" id="pn-${q.k}" step="0.1" value="${(VALS[q.k]*1000).toFixed(1)}"> mm</label>`).join('');
  pp.forEach(q=>{const n=$('pn-'+q.k);n.addEventListener('input',()=>{const v=+n.value/1000;if(v>0){if(tuning){wkCancel();tuning=false;$('ed-sug').textContent='Ajustar a mi frecuencia'}VALS[q.k]=v;note='Medida cambiada a mano.';fromParams()}})})}
-function syncParams(){Object.entries(VALS).forEach(([k,v])=>{const n=$('pn-'+k);if(n&&document.activeElement!==n)n.value=(v*1000).toFixed(1)})}
+function syncParams(){trimUI();Object.entries(VALS).forEach(([k,v])=>{const n=$('pn-'+k);if(n&&document.activeElement!==n)n.value=(v*1000).toFixed(1)})}
 /* ---------- prueba de recorte ---------- */
 let TRIM={},BASE=null;
 const TRIMS={dip:[['L',2,'las dos puntas']],dipdob:[['L',2,'las dos puntas']],dipmea:[['L',2,'las dos puntas del zigzag']],yagi:[['L',2,'las dos puntas del elemento alimentado']],
  dual:[['H1',2,'las puntas de los travesaños (banda baja)'],['L2',2,'las dos puntas del elemento corto (banda alta)']],ifa:[['L',1,'la punta del brazo']],mifa:[['L',1,'la punta del brazo']],mono:[['L',1,'la punta']],
  ifa2:[['L1',1,'la punta del brazo largo (banda baja)'],['L2',1,'la punta del brazo corto (banda alta)']]};
 const trimOn=()=>Object.values(TRIM).some(v=>Math.abs(v)>1e-9);
-const effVals=()=>{const v={...VALS};(TRIMS[SHP]||[]).forEach(([k,n])=>{if(TRIM[k])v[k]=Math.max(0.0005,v[k]-n*TRIM[k]/1000)});return v};
+const trimsOf=()=>SHP==='dual'&&VALS.H2>1e-4?[TRIMS.dual[0],['H2',1,'las puntas dobladas del elemento corto (banda alta)']]:TRIMS[SHP];
+const effVals=()=>{const v={...VALS};(trimsOf()||[]).forEach(([k,n])=>{if(TRIM[k])v[k]=Math.max(0.0005,v[k]-n*TRIM[k]/1000)});return v};
 function trimReset(){TRIM={};BASE=null;trimUI()}
-function trimUI(){const el=$('trim');if(!el)return;const T=TRIMS[SHP];if(!T){el.innerHTML='<p class="exp">Esta forma no tiene puntas que recortar: se ajusta cambiando su perímetro o su largo en «Avanzado».</p>';return}
+function trimUI(){const el=$('trim');if(!el)return;const T=trimsOf();if(!T){el.innerHTML='<p class="exp">Esta forma no tiene puntas que recortar: se ajusta cambiando su perímetro o su largo en «Avanzado».</p>';return}
  const st=Math.max(0.1,Math.round(299792458/F0()/Math.sqrt(EPS())*1000*0.002*10)/10)>=1?1:Math.max(0.1,Math.round(299792458/F0()/Math.sqrt(EPS())*1000*0.002*10)/10);
  el.innerHTML=T.map(([k,n,lab])=>`<div class="row" style="align-items:center;margin:6px 0"><span style="flex:1 1 220px">Cortar en ${lab}: <b>${TRIM[k]>0?fmt(TRIM[k],1)+' mm cortados':TRIM[k]<0?fmt(-TRIM[k],1)+' mm agregados':'0 mm'}</b>${n>1?' en cada punta':''}</span><button type="button" data-k="${k}" data-d="${st}">Cortar ${fmt(st,1)} mm</button><button type="button" data-k="${k}" data-d="${-st}">Agregar ${fmt(st,1)} mm</button></div>`).join('')+'<div class="row"><button type="button" id="trim-rs">Deshacer los recortes</button></div>';
  el.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{if(!res||tuning)return;if(!BASE)BASE={msw:res.msw,elems:res.elems,fr:res.fr};TRIM[b.dataset.k]=Math.round(((TRIM[b.dataset.k]||0)+ +b.dataset.d)*10)/10;trimUI();fromParams(true)});

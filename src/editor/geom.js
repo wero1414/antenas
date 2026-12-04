@@ -59,12 +59,12 @@ const SHAPES={
    const up=Math.min(v.L,ha),side=v.L-up,pts=[[0,yg],[0,yg+up]];if(side>0)pts.push([side,yg+up]);
    return{ws:[{pts}],fd:{wi:0,p:[0,yg+Math.min(up*0.08,0.003)]},need:[side+2*m,P.gndH+up+m],fail:side>P.BW/2-m?`le faltan ${mm(side-(P.BW/2-m))} de ancho`:null}}},
  dual:{name:'Dipolo de dos bandas con travesaños (un solo cable)',gnd:false,dual:true,tune:'L1',rng:[0.2,0.56],
-  params:P=>{const lo=C0/Math.min(P.f,P.f2||P.f)/KF(P),hi=C0/Math.max(P.f,P.f2||P.f)/KF(P);return[{k:'L1',label:'Elemento de la banda baja, punta a punta',def:Math.min(0.31*lo,P.BW-2*margin(P)),min:0.005,max:3},{k:'H1',label:'Travesaño en cada punta (banda baja)',def:Math.min(0.115*lo,P.BH-2*margin(P)),min:0,max:1},{k:'L2',label:'Elemento de la banda alta, punta a punta',def:Math.min(0.44*hi,0.85*Math.min(0.31*lo,P.BW-2*margin(P))),min:0.005,max:3},{k:'d',label:'Separación entre los dos elementos',def:Math.max(0.01,Math.min(0.1*hi,0.07,P.BH-2*margin(P)-Math.min(0.115*lo,P.BH-2*margin(P))/2)),min:0.002,max:0.5}]},
-  make(P,v){const m=margin(P),g=Math.max(2*P.tw,0.001,Math.min(0.01,v.L2/12)),L1=v.L1,H1=v.H1,L2=v.L2,d=v.d;if(L2>=L1)return{fail:'el elemento de la banda alta tiene que ser más corto que el de la baja'};
-   const bot=Math.min(-H1/2,0),top=Math.max(H1/2,d),y0=-(top+bot)/2,j=Math.min(0.005,d/2);
+  params:P=>{const lo=C0/Math.min(P.f,P.f2||P.f)/KF(P),hi=C0/Math.max(P.f,P.f2||P.f)/KF(P),m=margin(P),L1=Math.min(0.31*lo,P.BW-2*m);return[{k:'L1',label:'Elemento de la banda baja, punta a punta',def:L1,min:0.005,max:3},{k:'H1',label:'Travesaño en cada punta (banda baja)',def:Math.min(0.115*lo,P.BH-2*m),min:0,max:1},{k:'L2',label:'Elemento de la banda alta, punta a punta (parte recta)',def:Math.min(0.44*hi,0.85*L1),min:0.005,max:3},{k:'H2',label:'Punta doblada del elemento de la banda alta',def:0,min:0,max:1},{k:'d',label:'Separación entre los dos elementos',def:Math.max(0.01,Math.min(0.1*hi,0.07,P.BH-2*m-Math.min(0.115*lo,P.BH-2*m)/2)),min:0.002,max:0.5}]},
+  make(P,v){const m=margin(P),g=Math.max(2*P.tw,0.001,Math.min(0.01,v.L2/12)),L1=v.L1,H1=v.H1,L2=v.L2,H2=v.H2||0,d=v.d;if(L2>=L1)return{fail:'el elemento de la banda alta tiene que ser más corto que el de la baja'};
+   const bot=Math.min(-H1/2,0),top=Math.max(H1/2,d+H2),y0=-(top+bot)/2,j=Math.min(0.005,d/2);
    const ws=[{pts:[[-L1/2,y0],[-g/2,y0],[0,y0],[g/2,y0],[L1/2,y0]]}];const names=['elemento de la banda baja (la conexión va al centro)'];
    if(H1>0)for(const s of [-1,1]){ws.push({pts:[[s*L1/2,y0-H1/2],[s*L1/2,y0+H1/2]]});names.push(`travesaño ${s<0?'izquierdo':'derecho'} (centrado en la punta)`)}
-   for(const s of [-1,1]){ws.push({pts:[[s*g/2,y0],[s*(g/2+j),y0+d],[s*L2/2,y0+d]]});names.push(`mitad ${s<0?'izquierda':'derecha'} del elemento de la banda alta (sale de la conexión)`)}
+   for(const s of [-1,1]){const q=[[s*g/2,y0],[s*(g/2+j),y0+d],[s*L2/2,y0+d]];if(H2>1e-6)q.push([s*L2/2,y0+d+H2]);ws.push({pts:q});names.push(`mitad ${s<0?'izquierda':'derecha'} del elemento de la banda alta (sale de la conexión${H2>1e-6?'; la punta se dobla hacia afuera':''})`)}
    return{ws,fd:{wi:0,p:[0,y0]},names,need:[L1+2*m,top-bot+2*m]}}},
  yagi:{name:'Yagi de 3 elementos',gnd:false,tune:'L',rng:[0.38,0.55],
   params:P=>[{k:'L',label:'Largo del elemento alimentado',def:0.47*lamE(P),min:0.005,max:2},{k:'S',label:'Separación entre elementos',def:0.2*lamE(P),min:0.005,max:1}],
@@ -127,7 +127,19 @@ function tune(key,P,vals,progress){const S=SHAPES[key],le=lamE(P),f=P.f,k=S.tune
   const run1=()=>{for(let r=0;r<2;r++){ok[0]=zero('L1',fl,Math.max(v.L2*1.05,0.15*lel),Math.min(0.56*lel,P.BW-2*margin(P)));ok[1]=zero('L2',fh,0.3*leh,Math.min(0.56*leh,v.L1*0.97))}return{v:{...v},ok:[...ok],g:G2(v)}};
   const v0={...v};let best=run1();if(progress)progress(0.4);
   if(best.g>0.5){const ds=[0.05,0.15,0.25].map(x=>x*leh).filter(d=>Math.abs(d-v0.d)/v0.d>0.2&&d+v0.H1/2<P.BH-2*margin(P));let n=0;for(const d of ds){v={...v0,d};const c=run1();if(progress)progress(0.4+0.5*(++n)/ds.length);if(c.g<best.g)best=c}}
-  v=best.v;ok=best.ok;const r=S.make(P,v),z=r.ws?zAt(P,r.ws,r.fd,P.f,false):null;return{v,z,r,res:ok[0]&&ok[1]}}
+  v=best.v;ok=best.ok;{const r=S.make(P,v);if(r.ws&&!fits(P,r)&&ok[0]&&ok[1]){const z=zAt(P,r.ws,r.fd,P.f,false);return{v,z,r,res:true}}}
+  // no cabe o no resuena: largo al máximo del espacio, travesaños más largos y puntas dobladas en el elemento corto
+  const mg=margin(P),Wm=P.BW-2*mg,Hm=P.BH-2*mg,sep=Math.max(0.008,4*P.tw),gmm=z=>Math.hypot(z[0]-50,z[1])/Math.hypot(z[0]+50,z[1]);
+  const scan=(key,fq,a,b)=>{if(!(b>a))return;let q=null;for(let i=0;i<=16;i++){const vv={...v,[key]:a+(b-a)*i/16},r=S.make(P,vv);if(!r.ws||fits(P,r))continue;const z=zAt(P,r.ws,r.fd,fq,true);if(z&&(!q||gmm(z)<q.g))q={g:gmm(z),v:vv}}if(q)v=q.v};
+  let bestB=null;for(const df of [0.12,0.25,0.4]){v={...vals,H2:0,L1:Math.min(vals.L1,Wm)};v.L2=Math.min(v.L2,v.L1-2*sep);
+   for(let r=0;r<2;r++){scan('L1',fl,0.6*Wm,Wm);scan('H1',fl,0.005,Hm);v.d=Math.max(0.01,(Hm-v.H1/2)*df);v.L2=Math.min(v.L2,v.L1-2*sep);v.H2=Math.min(v.H2,Math.max(0,Hm-v.H1/2-v.d));
+    scan('L2',fh,0.3*Math.min(leh,v.L1),v.L1-2*sep);scan('H2',fh,0,Math.max(0,Hm-v.H1/2-v.d))}
+   const r=S.make(P,v);if(!r.ws||fits(P,r))continue;const g=G2(v);if(!bestB||g<bestB.g)bestB={g,v:{...v}}}
+  let bestC=null;{v={...vals,H2:0,L1:Wm};v.L2=Math.min(v.L2,Wm-2*sep);for(let r=0;r<2;r++){if(!zero('L1',fl,0.6*Wm,Wm))v.L1=Wm;zero('H1',fl,0.005,Hm);v={...v,d:Math.max(0.01,Math.min(v.d,(Hm-v.H1/2)*0.4))};
+    v={...v,H2:0};if(!zero('L2',fh,0.3*leh,Math.min(0.56*leh,v.L1-2*sep))){v={...v,L2:v.L1-2*sep};const hm=Hm-v.H1/2-v.d;if(hm>0.004)zero('H2',fh,0.002,hm)}}
+   const r=S.make(P,v);if(r.ws&&!fits(P,r))bestC={g:G2(v),v:{...v}}}
+  if(progress)progress(0.95);const cand=[];if(bestC)cand.push(bestC);{const r=S.make(P,best.v);if(r.ws&&!fits(P,r))cand.push({g:best.g,v:best.v})}if(bestB)cand.push(bestB);if(!cand.length)cand.push({g:9,v:best.v});
+  cand.sort((a,b)=>a.g-b.g);v=cand[0].v;const r=S.make(P,v),z=r.ws?zAt(P,r.ws,r.fd,P.f,false):null;return{v,z,r,res:cand[0].g<0.5}}
  if(key==='dipmea'){ // si el meandro no cabe: zigzag a todo lo alto y paso cada vez más apretado; si ni así, el más largo que quepa (la red hace el resto)
   const m=margin(P),pmin=Math.max(2.2*P.tw,0.001),A=Math.max(0.002,P.BH-2*m),ps=[...new Set([vals.p,vals.p/2,vals.p/4,pmin].map(x=>Math.max(pmin,x)))];let last=null;
   for(const pp of ps){const r=one({...vals,A,p:pp});if(r&&r.res&&!fits(P,r.r))return r;last={A,p:pp}}
