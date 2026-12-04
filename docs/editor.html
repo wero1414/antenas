@@ -100,9 +100,14 @@ a{color:var(--blu)}
 <label>Espacio que tienes: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label>
 <label>¿Hay metal detrás de la antena?<select id="ed-r"><option value="0">No</option><option value="1">Sí</option></select></label>
 <label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
+<label>Banda que debe cubrir: desde (MHz)<input id="ed-b1" type="number" value="433.05" step="any"></label>
+<label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
 <label>Tipo de antena<select id="ed-t"><option value="auto">La que quepa</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
 </div>
-<details><summary>Material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label></div>
+<details><summary>Conductor y material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
+<label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
+<label>Corrección por material (%)<input id="ed-k" type="number" value="0" step="0.5" min="0" max="40"></label></div>
+<p class="exp">Corrección por material: este cálculo es en el aire. El FR-4, la caja de plástico o un recubrimiento bajan la resonancia. No hay un número fijo, así que se calibra: construye una, mide dónde resuena y pon aquí (f calculada ÷ f medida − 1) × 100. Desde ese momento los diseños ya salen corregidos para tu material.</p>
 <p class="exp">2 mm sirve para alambre de cobre de calibre 12 o una pista de PCB de 2 mm. Una pista más angosta resuena casi igual pero tiene menos ancho de banda.</p></details>
 <div class="row"><button type="button" id="ed-sug" class="on">Calcular antena</button></div>
 
@@ -118,25 +123,55 @@ a{color:var(--blu)}
 <div><span>Cuánto rebota en tu frecuencia (S11)</span><strong id="o-s">—</strong></div>
 <div><span>Impedancia en tu frecuencia</span><strong id="o-z">—</strong></div>
 <div><span>Rango que cubre (S11 menor que −10 dB)</span><strong id="o-bw">—</strong></div>
-<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div></div>
+<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div>
+<div><span>Eficiencia de radiación (cobre)</span><strong id="o-eff">—</strong></div>
+<div><span>Ganancia real con la red y el rebote</span><strong id="o-gr">—</strong></div>
+<div><span>Recorte: 1 mm menos en cada punta sube</span><strong id="o-trim">—</strong></div></div>
 <p class="exp">S11: −10 dB = rebota el 10 % de la potencia; −20 dB = el 1 %. Menor (más negativo) es mejor. Ganancia en dBi: 2.15 es la de un dipolo solo; más de eso significa que concentra la potencia hacia un lado.</p>
 
 <h4 class="step"><i>4</i>Cómo conectarla</h4>
 <div class="conn" id="ed-conn"></div>
 <p class="steps" id="o-m"></p>
+<div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>S11 en tu frecuencia con la red</span><strong id="o-ms">—</strong></div><div><span>Rango que cubre con la red</span><strong id="o-mbw">—</strong></div><div><span>Potencia que se pierde en la red</span><strong id="o-ml">—</strong></div><div><span>¿Cubre tu banda?</span><strong id="o-band">—</strong></div></div>
+<p class="exp">Con valores comerciales (serie E24) y pérdidas típicas: bobinas Q = 40, capacitores Q = 200 [valores típicos, sin verificar; revisa la hoja de datos de las piezas que uses].</p>
+
+<h4 class="step"><i>7</i>Ajuste fino con el analizador (JDSU, NanoVNA)</h4>
+<div class="verdict" id="tu-cfg">Calcula una antena primero.</div>
+<p class="exp">Pon aquí lo que mides y te digo qué cortar, qué agregar o qué pieza cambiar.</p>
+<div class="grid">
+<label>Frecuencia donde está el mínimo medido (MHz)<input id="tu-f" type="number" step="any" placeholder="ej. 425.3"></label>
+<label>Pérdida de retorno en ese mínimo (dB, positivo)<input id="tu-rl" type="number" step="0.1" placeholder="ej. 18"></label>
+<label>Opcional: R medida en tu frecuencia (Ω), con la antena sin red<input id="tu-r" type="number" step="0.1"></label>
+<label>Opcional: X medida en tu frecuencia (Ω)<input id="tu-x" type="number" step="0.1"></label>
+</div>
+<div class="verdict" id="tu-out" style="margin-top:10px">—</div>
+<div class="row"><button type="button" id="tu-k">Guardar esta diferencia como corrección por material y recalcular</button></div>
+<details><summary>Trucos para mover la frecuencia sin rehacer la antena</summary><ul class="steps">
+<li><b>Bajar la frecuencia</b> (la antena está corta): suelda un tramo de alambre en cada punta; o pon una gota grande de estaño en cada punta, que agrega un poco de capacidad (mueve poco, solo para ajustes finos); o dobla las puntas hacia la tierra o el metal (más acoplamiento, baja la f y también la R).</li>
+<li><b>Subir la frecuencia</b> (la antena está larga): corta la pista con cúter, 1 mm por punta a la vez, y mide después de cada corte; en un meandro puedes puentear con estaño una vuelta del zigzag, que la acorta de golpe.</li>
+<li><b>La frecuencia está bien pero el mínimo no baja</b>: no es el largo, es la impedancia. Mide R y X en tu frecuencia y cambia la red (paso 4); en una F invertida, mueve la toma: más lejos del corto sube la R.</li>
+<li>Todo esto es cualitativo: cuánto mueve una gota de estaño o un doblez depende de la geometría. Mide después de cada cambio.</li></ul></details>
+
+<h4 class="step"><i>8</i>¿Hasta dónde llega?</h4>
+<div class="grid"><label>Potencia del transmisor (dBm)<input id="lb-tx" type="number" value="10" step="1"></label><label>Sensibilidad del receptor (dBm, de su hoja de datos)<input id="lb-rx" type="number" value="-110" step="1"></label><label>Ganancia de la antena del otro lado (dBi)<input id="lb-g" type="number" value="2" step="0.5"></label><label>Margen para paredes, cuerpos y desvanecimiento (dB)<input id="lb-m" type="number" value="20" step="1"></label></div>
+<div class="out"><div><span>Alcance en espacio libre, con margen</span><strong id="lb-d">—</strong></div><div><span>Sin margen (línea de vista perfecta)</span><strong id="lb-d0">—</strong></div></div>
+<p class="exp">Friis (capítulo 14) con la ganancia real de esta antena en su mejor dirección. En la práctica, el suelo, paredes y la zona de Fresnel recortan mucho; el margen es para eso.</p>
 
 <h4 class="step"><i>5</i>Modifícala y mira qué pasa</h4>
 <div class="row" id="ed-mode"><button type="button" data-m="move" class="on">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover conexión</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
 <p class="steps" id="ed-hint"></p>
 <p class="steps" id="ed-st"></p>
 
-<details><summary>Gráficas: S11 contra frecuencia y patrón</summary>
+<details open><summary>Gráficas: S11, carta de Smith y patrón</summary>
 <canvas id="ed-s11" style="height:200px;margin-top:8px"></canvas>
-<p class="exp">La línea punteada es tu frecuencia. Donde la curva baja más es donde la antena trabaja mejor.</p>
+<p class="legend"><b style="background:var(--mut)"></b>antena sola<b style="background:var(--acc)"></b>con la red del paso 4<b style="background:var(--line)"></b>tu banda</p>
+<canvas id="ed-sm" style="height:auto;aspect-ratio:1/1;margin-top:8px"></canvas>
+<p class="exp">Carta de Smith del barrido: gris la antena sola, magenta con la red. El punto blanco es tu frecuencia.</p>
 <canvas id="ed-pat" style="height:300px;margin-top:8px"></canvas>
 <p class="legend"><b style="background:var(--acc)"></b>vista a lo ancho<b style="background:var(--blu)"></b>vista a lo alto. Arriba = frente (lado contrario al metal).</p></details>
 
-<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). No incluye el FR-4: en PCB la antena resuena unos porcentajes más abajo, así que hazla un poco larga y recórtala midiendo [sin verificar cuánto exactamente]. No permite uniones en T entre trazos. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
+<div class="row"><button type="button" id="ed-s1p">Descargar barrido .s1p (Touchstone)</button></div>
+<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material (FR-4, plástico) se corrige con el porcentaje que calibres midiendo una antena real. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). No permite uniones en T entre trazos. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
 </div></main>
 <script>// Solver de momentos (Harrington 1968, cap. 4) para alambres delgados de forma arbitraria.
 // Polilíneas en el plano z=0, radio equivalente a; reflector opcional = plano conductor infinito en z=-h (teoría de imágenes).
@@ -160,7 +195,7 @@ function build(wires,a){
   return{U,a};
 }
 const mir=(p,h)=>[p[0],p[1],-2*h-p[2]];
-function solve(model,f,feeds,h){ // feeds: [{u:index,V}] ; h=null -> free space
+function solve(model,f,feeds,h,Rp){ // feeds: [{u:index,V}] ; h=null -> free space
   const {U,a}=model,N=U.length,k=2*Math.PI*f/C0,w=2*Math.PI*f;
   const Zr=new Float64Array(N*N),Zi=new Float64Array(N*N);
   const cf=1/(w*EPS); // 1/(jωε) = -j cf
@@ -175,7 +210,7 @@ function solve(model,f,feeds,h){ // feeds: [{u:index,V}] ; h=null -> free space
         const T=sg===1?(x=>x):(x=>mir(x,h));
         // vector term: jωμ ΔLm·ΔLn ψ(n,m); ψ normalized by |ΔLn|
         const s1=piece(T(un.m),T(un.p),um.p,a,k),s2=piece(T(un.p),T(un.q),um.p,a,k);
-        const dot=(dLm[0]*dLn[0]+dLm[1]*dLn[1]+dLm[2]*dLn[2])/lenN; // image of horizontal current reversed: handled by sg
+        const dN=sg===1?dLn:[dLn[0],dLn[1],-dLn[2]],dot=(dLm[0]*dN[0]+dLm[1]*dN[1]+dLm[2]*dN[2])/lenN;
         const vr=s1[0]+s2[0],vi=s1[1]+s2[1];
         zr+=sg*(-w*MU*dot*vi); zi+=sg*(w*MU*dot*vr);
         // scalar term: (1/jωε)[ψ(n+,m+)-ψ(n-,m+)-ψ(n+,m-)+ψ(n-,m-)], cells normalized by their length
@@ -184,6 +219,7 @@ function solve(model,f,feeds,h){ // feeds: [{u:index,V}] ; h=null -> free space
         // multiply by -j cf: (sr+j si)(-j cf) = si cf - j sr cf
         zr+=sg*(si*cf); zi+=sg*(-sr*cf);
       }
+      if(m===n&&Rp)zr+=Rp*lenN;
       Zr[m*N+n]=zr;Zi[m*N+n]=zi;}}
   const Vr=new Float64Array(N),Vi=new Float64Array(N);for(const fd of feeds)Vr[fd.u]+=fd.V;
   const I=csolve(Zr,Zi,Vr,Vi,N);
@@ -270,15 +306,21 @@ function shape(La){const bw=BW(),bh=BH(),m=Math.max(0.003,2*TW()),xa=bw/2-m,ya=b
 function yagi(Ld){const l=lam(),s=0.2*l;return[{pts:[[-Ld,0],[Ld,0]]},{pts:[[-0.255*l,-s],[0.255*l,-s]]},{pts:[[-0.22*l,s],[0.22*l,s]]}]}
 
 /* ---------- MoM wrappers ---------- */
-function discretize(ws,fd,fmax){const step=Math.max(Math.min(299792458/fmax/40,0.02),TW()*1.5);let fu=null;
+const KF=()=>1+(+$('ed-k').value||0)/100; // corrección por material: se simula a f·KF
+const CU=()=>$('ed-cu').value;
+const RAD=()=>CU()==='wire'?TW()/2:TW()/4;
+const Rp=f=>{const Rs=Math.sqrt(Math.PI*f*4e-7*Math.PI/5.8e7);return CU()==='wire'?Rs/(Math.PI*TW()):Rs/(2*(TW()+(+CU())*1e-6))};
+function discretize(ws,fd,fmax){const step=Math.max(Math.min(299792458/(fmax*KF())/40,0.02),TW()*1.5);let fu=null;
  const out=ws.map(w=>{const P=[w.pts[0]];for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-6)continue;const n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
   if(P.length===2)P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);return{pts:P}}).filter(w=>w.pts.length>2);
- const model=MOM.build(out,TW()/4);
+ const model=MOM.build(out,RAD());
  if(fd){let best=1e9;model.U.forEach((u,i)=>{if(u.wi!==fd.wi)return;const d=Math.hypot(u.p[0]-fd.p[0],u.p[1]-fd.p[1]);if(d<best){best=d;fu=i}})}
  return{model,fu,out}}
+const solveAt=(model,fu,f,h)=>MOM.solve(model,f*KF(),[{u:fu,V:1}],h,Rp(f));
 function zin(sol,fu){const r=sol.I.re[fu],i=sol.I.im[fu],d=r*r+i*i;return[r/d,-i/d]}
 const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10((nr*nr+z[1]*z[1])/d)};
-function zAt(ws,fd,f){const d=discretize(ws,fd,f);if(d.fu==null)return null;return zin(MOM.solve(d.model,f,[{u:d.fu,V:1}],H_()),d.fu)}
+function zAt(ws,fd,f){const d=discretize(ws,fd,f);if(d.fu==null)return null;return zin(solveAt(d.model,d.fu,f,H_()),d.fu)}
+function effRad(model,sol,fu,f){const Pin=0.5*sol.I.re[fu];let Pl=0;model.U.forEach((u,n)=>{const L=Math.hypot(u.q[0]-u.m[0],u.q[1]-u.m[1],u.q[2]-u.m[2]);Pl+=0.5*(sol.I.re[n]**2+sol.I.im[n]**2)*Rp(f)*L});return Pin>0?Math.max(0,1-Pl/Pin):0}
 
 /* ---------- suggest: pick a shape that fits and tune its length to X=0 ---------- */
 function suggest(){const f=F0(),l=lam();let make,lo,hi,kind;
@@ -296,77 +338,92 @@ function suggest(){const f=F0(),l=lam();let make,lo,hi,kind;
  if(best.g.kind==='dipolo en meandro')note+=' El meandro cabe, pero sus vueltas vecinas llevan corrientes opuestas que se cancelan: R baja y banda angosta.';
  res=null;draw();run()}
 
-/* ---------- matching network (L) from Z to 50 Ω at f ---------- */
-const QL=40,QC=200;
-function eff(R,Xs){return R/(R+Math.abs(Xs)/(Xs>0?QL:QC))}
-function lmatch(z,f){const [R,X]=z,w=2*Math.PI*f,val=x=>x>0?`bobina de ${fmt(x/w*1e9,1)} nH`:`capacitor de ${fmt(1/(w*-x)*1e12,1)} pF`;
- if(R<=0)return'—';if(Math.abs(R-50)<5&&Math.abs(X)<10)return'Ya está cerca de 50 Ω: conéctala directo, centro del coaxial a un lado del generador y malla al otro, con una ferrita en el coaxial pegada a la antena (capítulo 13).';
- if(R<50){const Q=Math.sqrt(50/R-1),Xs=Q*R-X,Bp=Q/(R*(1+Q*Q));
-  return `R = ${fmt(R,1)} Ω es menor que 50, así que usa una red L (capítulo 12): en serie con la antena, una ${val(Xs)}; después, entre el centro y la malla del coaxial, un ${val(-1/Bp)}. Ferrita en el coaxial pegada a la antena (capítulo 13). Usa el valor comercial más cercano y ajusta midiendo. Eficiencia estimada con bobina de Q = ${QL} y capacitor de Q = ${QC} [valores típicos, sin verificar]: ${fmt(eff(R,Xs)*100,0)} %.`}
- const G=R/(R*R+X*X),B=-X/(R*R+X*X),Q=Math.sqrt(1/(G*50)-1),Bsh=Q*G-B,Xs=Q*50;
- return `R = ${fmt(R,1)} Ω es mayor que 50, así que usa una red L (capítulo 12): entre los dos lados de la antena, ${Bsh>0?'un '+val(-1/Bsh):'una '+val(-1/Bsh)}; después, en serie hacia el centro del coaxial, una ${val(Xs)}. Ferrita en el coaxial pegada a la antena (capítulo 13). Usa el valor comercial más cercano y ajusta midiendo.`}
-
-
+/* ---------- matching network with standard values ---------- */
+const QL=40,QC=200,E24=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+const snap=v=>{const d=10**Math.floor(Math.log10(v));let b=E24[0]*d;for(const e of [...E24,10])if(Math.abs(Math.log(e*d/v))<Math.abs(Math.log(b/v)))b=e*d;return b};
+const C_=(r,i=0)=>[r,i],cadd=(a,b)=>[a[0]+b[0],a[1]+b[1]],cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]};
+function design(z,f){ // elements from source to antenna: {pos,k,v} v in H or F (snapped)
+ if(s11(z)<-10)return[];const [R,X]=z,w=2*Math.PI*f,el=(x)=>x>0?{k:'L',v:snap(x/w)}:{k:'C',v:snap(1/(w*-x))};
+ if(R<50){const Q=Math.sqrt(50/R-1),Xs=Q*R-X,Bp=Q/(R*(1+Q*Q));return[{pos:'sh',...el(-1/Bp)},{pos:'ser',...el(Xs)}]}
+ const G=R/(R*R+X*X),B=-X/(R*R+X*X),Q=Math.sqrt(1/(G*50)-1),Bsh=Q*G-B;return[{pos:'ser',...el(Q*50)},{pos:'sh',...el(-1/Bsh)}]}
+function zel(e,f){const w=2*Math.PI*f;if(e.k==='L'){const x=w*e.v;return[x/QL,x]}const x=1/(w*e.v);return[x/QC,-x]}
+function net(elems,f,za){let M=[C_(1),C_(0),C_(0),C_(1)];
+ for(const e of elems){const z=zel(e,f),T=e.pos==='ser'?[C_(1),z,C_(0),C_(1)]:[C_(1),C_(0),cdiv(C_(1),z),C_(1)];
+  M=[cadd(cmul(M[0],T[0]),cmul(M[1],T[2])),cadd(cmul(M[0],T[1]),cmul(M[1],T[3])),cadd(cmul(M[2],T[0]),cmul(M[3],T[2])),cadd(cmul(M[2],T[1]),cmul(M[3],T[3]))]}
+ const [A,B,Cc,D]=M,zL=C_(za[0],za[1]),zi=cdiv(cadd(cmul(A,zL),B),cadd(cmul(Cc,zL),D));
+ const I2=cdiv(C_(1),cadd(cmul(A,zL),B)),V2=cmul(zL,I2),I1=cadd(cmul(Cc,V2),cmul(D,I2));
+ const eta=(V2[0]*I2[0]+V2[1]*I2[1])/I1[0];return{z:zi,eta:elems.length?Math.min(1,eta):1}}
+const fv=e=>e.k==='L'?fmt(e.v*1e9,1)+' nH':(e.v<1e-9?fmt(e.v*1e12,1)+' pF':fmt(e.v*1e9,1)+' nF');
+function lmatchText(elems,z){if(!elems.length)return'Ya está cerca de 50 Ω: conéctala directo. Centro del coaxial a la mitad A, malla a la mitad B, y una ferrita (o varias vueltas del coaxial por un toroide) pegada a la antena para que la malla no radie (capítulo 13).';
+ const d=elems.map(e=>`${e.k==='L'?'bobina':'capacitor'} de ${fv(e)} ${e.pos==='ser'?'en serie (en el cable que va a la mitad A)':'entre los dos cables'}`);
+ return `Impedancia de la antena: ${fmt(z[0],1)} ${z[1]<0?'−':'+'} j${fmt(Math.abs(z[1]),1)} Ω. Red L (capítulo 12), del coaxial hacia la antena: primero ${d[0]}; luego ${d[1]}. Valores ya redondeados a la serie E24. Pon las piezas pegadas a la antena y la ferrita en el coaxial (capítulo 13). Deja espacio para ajustar: mide y cambia un valor a la vez.`}
 function dims(){let tot=0;const arms=wires.map(w=>{let L=0;for(let i=1;i<w.pts.length;i++)L+=Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1]);tot+=L;return L});
  const xs=wires.flatMap(w=>w.pts.map(p=>p[0])),ys=wires.flatMap(w=>w.pts.map(p=>p[1]));
- $('ed-dim').textContent=`Ocupa ${fmt((Math.max(...xs)-Math.min(...xs))*1000,0)} × ${fmt((Math.max(...ys)-Math.min(...ys))*1000,0)} mm. Cobre total: ${fmt(tot*1000,0)} mm`+(wires.length>1?` en ${wires.length} piezas (${arms.map(a=>fmt(a*1000,0)).join(', ')} mm); solo la que tiene el círculo se conecta, las otras van sueltas.`:', cortado en dos mitades por la conexión.')}
-function verdict(z,f,sw,gm,dir){const el=$('ed-ver'),s=s11(z),[R,X]=z;let lo=null,hi=null;sw.forEach(p=>{if(s11(p[1])<-10){if(lo==null)lo=p[0];hi=p[0]}});
- let cls,t,d;const e=R>0?effOf(z,f):0;
- if(s<-10){cls='ok';t='Sí: se conecta directo al coaxial de 50 Ω.';d=`En ${fmt(f/1e6,2)} MHz rebota ${100*10**(s/10)<0.1?'menos de 0.1':fmt(100*10**(s/10),1)} % de la potencia. Cubre de ${fmt(lo/1e6,1)} a ${fmt(hi/1e6,1)} MHz.`}
- else if(e>0.7){cls='mid';t='Sí, pero necesita dos componentes entre el coaxial y la antena.';d=`Su impedancia es ${fmt(R,1)} ${X<0?'−':'+'} j${fmt(Math.abs(X),1)} Ω, no 50 Ω. Con la red del paso 4 se aprovecha alrededor de ${fmt(e*100,0)} % de la potencia [estimado con bobinas de Q = 40].`}
- else{cls='bad';t='Casi no: el espacio es muy chico para esta frecuencia.';d=`Necesita una red con una bobina grande y se perdería alrededor de ${fmt((1-e)*100,0)} % de la potencia en ella [estimado]. Dale más espacio: para ${fmt(f/1e6,0)} MHz, un dipolo recto mide ${fmt(0.47*299792458/f*100,1)} cm.`}
- el.className='verdict '+cls;el.innerHTML=`<b>${t}</b>${d} Radia más fuerte ${dir}, con ${fmt(gm,1)} dBi.`}
-function effOf(z,f){const [R,X]=z;if(R>=50)return 0.95;const Q=Math.sqrt(50/R-1),Xs=Q*R-X;return R/(R+Math.abs(Xs)/(Xs>0?QL:QC))}
-function conn(z,f){const [R,X]=z,w=2*Math.PI*f,lab=x=>x>0?{k:'L',v:fmt(x/w*1e9,1)+' nH'}:{k:'C',v:fmt(1/(w*-x)*1e12,1)+' pF'};
- const direct=s11(z)<-10;let ser=null,sh=null,shFirst=false;
- if(!direct){if(R<50){const Q=Math.sqrt(50/R-1);ser=lab(Q*R-X);sh=lab(-1/(Q/(R*(1+Q*Q))))}else{const G=R/(R*R+X*X),B=-X/(R*R+X*X),Q=Math.sqrt(1/(G*50)-1);sh=lab(-1/(Q*G-B));ser=lab(Q*50);shFirst=true}}
- const comp=(x,y,c,vert)=>{const t=c.k==='L'?(vert?`<path d="M${x} ${y-18}v6 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10v6" fill="none" stroke="#121826" stroke-width="2"/>`:`<path d="M${x-18} ${y}h6 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0h6" fill="none" stroke="#121826" stroke-width="2"/>`):(vert?`<path d="M${x} ${y-18}v14M${x-10} ${y-4}h20M${x-10} ${y+4}h20M${x} ${y+4}v14" stroke="#121826" stroke-width="2"/>`:`<path d="M${x-18} ${y}h14M${x-4} ${y-10}v20M${x+4} ${y-10}v20M${x+4} ${y}h14" stroke="#121826" stroke-width="2"/>`);return t};
+ $('ed-dim').textContent=`Ocupa ${fmt((Math.max(...xs)-Math.min(...xs))*1000,0)} × ${fmt((Math.max(...ys)-Math.min(...ys))*1000,0)} mm. Cobre total: ${fmt(tot*1000,0)} mm`+(wires.length>1?` en ${wires.length} piezas (${arms.map(a=>fmt(a*1000,0)).join(', ')} mm); solo la que tiene el círculo se conecta, las otras van sueltas.`:', cortado en dos mitades por la conexión.');return arms}
+function conn(elems){const comp=(x,y,c,vert)=>c.k==='L'?(vert?`<path d="M${x} ${y-18}v6 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10v6" fill="none" stroke="#121826" stroke-width="2"/>`:`<path d="M${x-18} ${y}h6 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0h6" fill="none" stroke="#121826" stroke-width="2"/>`):(vert?`<path d="M${x} ${y-18}v14M${x-10} ${y-4}h20M${x-10} ${y+4}h20M${x} ${y+4}v14" stroke="#121826" stroke-width="2"/>`:`<path d="M${x-18} ${y}h14M${x-4} ${y-10}v20M${x+4} ${y-10}v20M${x+4} ${y}h14" stroke="#121826" stroke-width="2"/>`);
  const txt=(x,y,t,a='middle',sz=13,wt=400)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Red Hat Text,sans-serif" font-size="${sz}" font-weight="${wt}" fill="#121826">${t}</text>`;
- let g='<svg viewBox="0 0 520 190">';
- // coax
- g+=`<rect x="10" y="60" width="90" height="70" rx="8" fill="#eef1f7" stroke="#121826"/>`+txt(55,52,'Coaxial 50 Ω','middle',13,700)+txt(55,92,'centro')+txt(55,122,'malla');
- g+=`<rect x="110" y="72" width="26" height="46" rx="4" fill="#555"/>`+txt(123,148,'ferrita');
+ let g='<svg viewBox="0 0 520 190">'+`<rect x="10" y="60" width="90" height="70" rx="8" fill="#eef1f7" stroke="#121826"/>`+txt(55,52,'Coaxial 50 Ω','middle',13,700)+txt(55,92,'centro')+txt(55,122,'malla')+`<rect x="110" y="72" width="26" height="46" rx="4" fill="#555"/>`+txt(123,148,'ferrita');
  const yA=85,yB=115,x0=136;
- if(direct){g+=`<path d="M${x0} ${yA}H400M${x0} ${yB}H400" stroke="#121826" stroke-width="2"/>`}
- else{const xs=shFirst?300:220,xp=shFirst?220:300;
-  g+=`<path d="M${x0} ${yA}H${xs-18}M${xs+18} ${yA}H400M${x0} ${yB}H400" stroke="#121826" stroke-width="2"/>`+comp(xs,yA,ser,false)+txt(xs,yA-16,(ser.k==='L'?'bobina ':'capacitor ')+ser.v,'middle',13,700);
-  g+=`<path d="M${xp} ${yA}V${yA+7}M${xp} ${yB}V${yB-7}" stroke="#121826" stroke-width="2"/><circle cx="${xp}" cy="${yA}" r="3"/><circle cx="${xp}" cy="${yB}" r="3"/>`;
-  g+=`<g transform="translate(${xp} ${(yA+yB)/2}) scale(0.9) translate(${-xp} ${-(yA+yB)/2})">${comp(xp,(yA+yB)/2,sh,true)}</g>`+txt(xp,yB+30,(sh.k==='L'?'bobina ':'capacitor ')+sh.v,'middle',13,700)}
- g+=`<path d="M400 ${yA}L430 ${yA}L430 40H510M400 ${yB}L430 ${yB}L430 160H510" stroke="#c98a3a" stroke-width="5" fill="none"/>`+txt(505,32,'mitad A de la antena','end',12)+txt(505,182,'mitad B de la antena','end',12);
- g+='</svg>';$('ed-conn').innerHTML=g}
+ if(!elems.length)g+=`<path d="M${x0} ${yA}H400M${x0} ${yB}H400" stroke="#121826" stroke-width="2"/>`;
+ else{const xp=[220,300];let path=`M${x0} ${yB}H400`;let lastX=x0;
+  elems.forEach((e,i)=>{const x=xp[i];if(e.pos==='ser'){path+=`M${lastX} ${yA}H${x-18}`;g+=comp(x,yA,e,false)+txt(x,yA-16,(e.k==='L'?'bobina ':'capacitor ')+fv(e),'middle',13,700);lastX=x+18}
+   else{path+=`M${lastX} ${yA}H${x}`;lastX=x;g+=`<path d="M${x} ${yA}V${yA+7}M${x} ${yB}V${yB-7}" stroke="#121826" stroke-width="2"/><circle cx="${x}" cy="${yA}" r="3"/><circle cx="${x}" cy="${yB}" r="3"/><g transform="translate(${x} ${(yA+yB)/2}) scale(0.9) translate(${-x} ${-(yA+yB)/2})">${comp(x,(yA+yB)/2,e,true)}</g>`+txt(x,yB+30,(e.k==='L'?'bobina ':'capacitor ')+fv(e),'middle',13,700)}});
+  path+=`M${lastX} ${yA}H400`;g+=`<path d="${path}" stroke="#121826" stroke-width="2" fill="none"/>`}
+ g+=`<path d="M400 ${yA}L430 ${yA}L430 40H510M400 ${yB}L430 ${yB}L430 160H510" stroke="#c98a3a" stroke-width="5" fill="none"/>`+txt(505,32,'mitad A de la antena','end',12)+txt(505,182,'mitad B de la antena','end',12)+'</svg>';$('ed-conn').innerHTML=g}
+const BANDS={'315':[314,316],'433.92':[433.05,434.79],'868':[863,870],'915':[902,928],'2450':[2400,2483.5]};
 
 /* ---------- simulation ---------- */
 let job=0,timer=null;
 const schedule=(ms=250)=>{clearTimeout(timer);timer=setTimeout(run,ms)};
-function run(){const my=++job;if(!wires.length){$('ed-st').textContent='Pulsa «Sugerir antena» o dibuja un trazo.';return}
+function run(){const my=++job;if(!wires.length){$('ed-st').textContent='Pulsa «Calcular antena» o dibuja un trazo.';return}
  if(!feed||feed.wi>=wires.length){feed=midFeed(0)}
  const f0=F0(),h=H_(),{model,fu,out}=discretize(wires,feed,f0*1.3);
- if(fu==null){$('ed-st').textContent='La alimentación tiene que quedar sobre un trazo (no en una punta).';return}
+ if(fu==null){$('ed-st').textContent='La conexión tiene que quedar sobre un trazo (no en una punta).';return}
  if(model.U.length>500){$('ed-st').textContent=`Demasiados segmentos (${model.U.length}). Usa menos trazo o una frecuencia más baja.`;return}
- const fs=[];for(let i=0;i<=40;i++)fs.push(f0*(0.7+0.6*i/40));const sw=[];let i=0;const t0=performance.now();
- const step=()=>{if(my!==job)return;const t=performance.now();while(i<fs.length&&performance.now()-t<35){sw.push([fs[i],zin(MOM.solve(model,fs[i],[{u:fu,V:1}],h),fu)]);i++}
-  $('ed-st').textContent=`Simulando ${model.U.length} segmentos… ${Math.round(i/fs.length*100)} %`;
-  if(i<fs.length){setTimeout(step,0);return}
-  const sol=MOM.solve(model,f0,[{u:fu,V:1}],h),z=zin(sol,fu),D=MOM.directivity(model,sol,h);
+ const b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6,fs=[];for(let i=0;i<=40;i++)fs.push(f0*(0.7+0.6*i/40));if(b2>b1)for(let i=0;i<=8;i++)fs.push(b1+(b2-b1)*i/8);for(let i=0;i<=20;i++)fs.push(f0*(0.95+0.1*i/20));fs.push(f0);
+ const F=[...new Set(fs.map(x=>Math.round(x)))].sort((a,b)=>a-b);const sw=[];let i=0;const t0=performance.now();
+ const step=()=>{if(my!==job)return;const t=performance.now();while(i<F.length&&performance.now()-t<35){sw.push([F[i],zin(solveAt(model,fu,F[i],h),fu)]);i++}
+  $('ed-st').textContent=`Calculando ${model.U.length} segmentos… ${Math.round(i/F.length*100)} %`;
+  if(i<F.length){setTimeout(step,0);return}
+  const sol=solveAt(model,fu,f0,h),z=zin(sol,fu),D=MOM.directivity(model,sol,h),er=effRad(model,sol,fu,f0);
   let Imax=0;const cur=out.map((w,wi)=>{const I=w.pts.map(()=>0);model.U.forEach((u,j)=>{if(u.wi===wi){I[u.ni]=Math.hypot(sol.I.re[j],sol.I.im[j]);Imax=Math.max(Imax,I[u.ni])}});return{pts:w.pts,I}});
-  res={sw,z,D,h,cur,Imax,f0};show(performance.now()-t0,model.U.length)};
+  res={sw,z,D,h,cur,Imax,f0,er};show(performance.now()-t0,model.U.length)};
  step()}
-function quick(){ // f0 only, while dragging
- if(!feed)return;const d=discretize(wires,feed,F0());if(d.fu==null)return;const z=zin(MOM.solve(d.model,F0(),[{u:d.fu,V:1}],H_()),d.fu);
+function quick(){if(!feed)return;const d=discretize(wires,feed,F0());if(d.fu==null)return;const z=zin(solveAt(d.model,d.fu,F0(),H_()),d.fu);
  $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB'}
-function show(ms,N){const {sw,z,D,h,f0}=res;
+const range=(pts,th)=>{let lo=null,hi=null;pts.forEach(p=>{if(p[1]<th){if(lo==null)lo=p[0];hi=p[0]}});return lo==null?null:[lo,hi]};
+function show(ms,N){const {sw,z,D,h,f0,er}=res,b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6;
  $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB';
- // resonance = X crosses 0 upward near f0, else best S11
  let fr=null;for(let i=1;i<sw.length;i++){const a=sw[i-1],b=sw[i];if(a[1][1]<0&&b[1][1]>=0){fr=a[0]+(b[0]-a[0])*(-a[1][1])/(b[1][1]-a[1][1]);break}}
  $('o-fr').textContent=fr?fmt(fr/1e6,1)+' MHz':'fuera de '+fmt(sw[0][0]/1e6,0)+'–'+fmt(sw.at(-1)[0]/1e6,0)+' MHz';
- let lo=null,hi=null;sw.forEach(p=>{if(s11(p[1])<-10){if(lo==null)lo=p[0];hi=p[0]}});$('o-bw').textContent=lo==null?'no baja de −10 dB sin red':fmt((hi-lo)/1e6,1)+' MHz';
+ const r0=range(sw.map(p=>[p[0],s11(p[1])]),-10);$('o-bw').textContent=r0?fmt(r0[0]/1e6,1)+'–'+fmt(r0[1]/1e6,1)+' MHz':'no baja de −10 dB sin red';
  let gm=-1e9,bt=0,bp=0;const tm=h==null?180:90;for(let a=0;a<=tm;a+=3)for(let b=0;b<360;b+=6){const g=D(a*Math.PI/180,b*Math.PI/180);if(g>gm){gm=g;bt=a;bp=b}}
- const dir=bt<=15?(h==null?'hacia el frente y hacia atrás por igual (perpendicular a la antena)':'hacia el frente'):bt>=165?'atrás':`a ${bt}° del frente, hacia ${['la derecha','arriba','la izquierda','abajo'][Math.round(bp/90)%4]} de la tarjeta`;
- $('o-gl').textContent='Ganancia máxima ('+dir+')';$('o-g').textContent=fmt(gm,2)+' dBi';
- 
- $('o-m').textContent=lmatch(z,f0);conn(z,f0);verdict(z,f0,sw,gm,dir);dims();
- $('ed-st').textContent=(note?note+' ':'')+`(${N} segmentos, ${fmt(ms/1000,1)} s)`;
- draw();plotS11();plotPat()}
+ const dir=bt<=15?(h==null?'hacia el frente y hacia atrás por igual':'hacia el frente'):bt>=165?'atrás':`a ${bt}° del frente, hacia ${['la derecha','arriba','la izquierda','abajo'][Math.round(bp/90)%4]} de la tarjeta`;
+ $('o-gl').textContent='Ganancia máxima ('+dir+')';$('o-g').textContent=fmt(gm+10*Math.log10(Math.max(er,1e-6)),2)+' dBi';$('o-eff').textContent=fmt(er*100,1)+' %';
+ const elems=design(z,f0);res.elems=elems;const m0=net(elems,f0,z),sm=s11(m0.z),gr=gm+10*Math.log10(Math.max(er,1e-6))+10*Math.log10(m0.eta)+10*Math.log10(1-10**(sm/10));res.gr=gr;
+ $('o-gr').textContent=fmt(gr,2)+' dBi';
+ const msw=sw.map(p=>[p[0],s11(net(elems,p[0],p[1]).z)]);res.msw=msw;const r1=range(msw,-10);
+ $('o-ms').textContent=fmt(sm,1)+' dB';$('o-mbw').textContent=r1?fmt(r1[0]/1e6,1)+'–'+fmt(r1[1]/1e6,1)+' MHz ('+fmt((r1[1]-r1[0])/1e6,1)+' MHz)':'no llega a −10 dB';$('o-ml').textContent=fmt((1-m0.eta)*100,1)+' %';
+ const inb=msw.filter(p=>p[0]>=b1-1&&p[0]<=b2+1),ok=inb.length&&inb.every(p=>p[1]<-10),worst=inb.length?Math.max(...inb.map(p=>p[1])):NaN;
+ $('o-band').textContent=!inb.length?'—':ok?`sí (peor: ${fmt(worst,1)} dB)`:`no (peor: ${fmt(worst,1)} dB)`;
+ const arms=dims(),Lf=arms[feed?feed.wi:0]*1000,ftr=(fr||f0);$('o-trim').textContent=`≈ ${fmt(ftr/1e6*2/Lf,2)} MHz`;
+ res.fr=fr;res.Lf=Lf;tuneCfg();tune();$('o-m').textContent=lmatchText(elems,z);conn(elems);verdict(z,f0,gm,dir,er,m0.eta,ok,r1);link();
+ $('ed-st').textContent=(note?note+' ':'')+`(${N} segmentos, ${F_len()} frecuencias, ${fmt(ms/1000,1)} s)`;
+ draw();plotS11();plotSmith();plotPat()}
+const F_len=()=>res?res.sw.length:0;
+function verdict(z,f,gm,dir,er,eta,ok,r1){const el=$('ed-ver'),s=s11(z),tot=er*eta;let cls,t,d;
+ if(s<-10){cls=ok?'ok':'mid';t=ok?'Sí: se conecta directo al coaxial de 50 Ω y cubre tu banda.':'Se conecta directo, pero no cubre toda tu banda.'}
+ else if(tot>0.6&&ok){cls='ok';t='Sí, con dos componentes entre el coaxial y la antena (paso 4).'}
+ else if(tot>0.6){cls='mid';t='Con la red funciona en tu frecuencia, pero no cubre toda la banda: es muy angosta.'}
+ else{cls='bad';t='Casi no: el espacio es muy chico para esta frecuencia.'}
+ d=`Del total que entrega el transmisor, sale como onda alrededor de ${fmt(tot*100,0)} % (cobre: ${fmt(er*100,0)} %, red: ${fmt(eta*100,0)} %). Radia más fuerte ${dir}.`+(cls==='bad'?` Para ${fmt(f/1e6,0)} MHz un dipolo recto mide ${fmt(0.47*299792458/f*100,1)} cm: dale más espacio o acepta menos alcance.`:'');
+ el.className='verdict '+cls;el.innerHTML=`<b>${t}</b>${d}`}
+function link(){if(!res)return;const l=299792458/res.f0,p=+$('lb-tx').value+res.gr+ +$('lb-g').value- +$('lb-rx').value,m=+$('lb-m').value;
+ const d=x=>{const v=l/(4*Math.PI)*10**(x/20);return v>=1000?fmt(v/1000,2)+' km':fmt(v,0)+' m'};$('lb-d').textContent=d(p-m);$('lb-d0').textContent=d(p)}
+['lb-tx','lb-rx','lb-g','lb-m'].forEach(i=>$(i).addEventListener('input',link));
+$('ed-s1p').onclick=()=>{if(!res)return;const L=['! Diseñador de antenas — wero1414.github.io/antenas','! antena sola, sin red; corrección por material '+$('ed-k').value+' %','# MHz S RI R 50'];
+ res.sw.forEach(([f,z])=>{const g=cdiv([z[0]-50,z[1]],[z[0]+50,z[1]]);L.push(`${(f/1e6).toFixed(6)} ${g[0].toExponential(6)} ${g[1].toExponential(6)}`)});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')+'\n'],{type:'text/plain'}));a.download=`antena_${fmt(res.f0/1e6,2).replace(/[^0-9]/g,'_')}MHz.s1p`;a.click()};
 
 /* ---------- pointer ---------- */
 let drag=null,drawing=false,lastQ=0;
@@ -390,21 +447,46 @@ $('ed-clear').onclick=()=>{save();wires=[];feed=null;res=null;draw();$('ed-st').
 document.querySelectorAll('#ed-mode [data-m]').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;document.querySelectorAll('#ed-mode [data-m]').forEach(x=>x.classList.toggle('on',x===b));hint();draw()});
 $('ed-sug').onclick=()=>{$('ed-ver').className='verdict';$('ed-ver').textContent='Calculando la antena que cabe y ajustando su largo…';setTimeout(suggest,20)};
 ['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('change',()=>{wires.forEach(w=>w.pts=w.pts.map(clampB));if(feed)feed.p=clampB(feed.p);resize();schedule()}));
-['ed-f','ed-w','ed-h','ed-r'].forEach(i=>$(i).addEventListener('change',()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';hint();res=null;draw();schedule()}));
-document.querySelectorAll('#ed-pre button').forEach(b=>b.onclick=()=>{$('ed-f').value=b.dataset.f;document.querySelectorAll('#ed-pre button').forEach(x=>x.classList.toggle('on',x===b));hint();$('ed-sug').click()});
+['ed-f','ed-w','ed-h','ed-r','ed-cu','ed-k','ed-b1','ed-b2'].forEach(i=>$(i).addEventListener('change',()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';hint();res=null;draw();schedule()}));
+document.querySelectorAll('#ed-pre button').forEach(b=>b.onclick=()=>{$('ed-f').value=b.dataset.f;const bb=BANDS[b.dataset.f];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]};document.querySelectorAll('#ed-pre button').forEach(x=>x.classList.toggle('on',x===b));hint();$('ed-sug').click()});
+
+
+function tuneCfg(){if(!res)return;const f0=res.f0/1e6,b1=+$('ed-b1').value,b2=+$('ed-b2').value,r=res.msw?null:null;
+ const lo=Math.floor(f0*0.8),hi=Math.ceil(f0*1.2);
+ $('tu-cfg').className='verdict';$('tu-cfg').innerHTML=`<b>Configura el analizador así</b>Modo: Reflexión → Pérdida de retorno (Return Loss), y luego Carta de Smith.<br>Inicio ${lo} MHz · Fin ${hi} MHz · el máximo de puntos que dé tu equipo.<br>Calibra OSL (abierto, corto, carga) en la punta del cable que vas a conectar a la antena.<br>Marcadores: M1 en ${fmt(f0,2)} MHz, M2 en ${fmt(b1,2)} MHz, M3 en ${fmt(b2,2)} MHz. Línea límite en 10 dB.<br>Mide con la antena ya en su caja y lejos de tus manos. Lo que esperas ver según el cálculo: el mínimo en ${res.fr?fmt(res.fr/1e6,1):'—'} MHz${$('ed-k').value!=='0'?' (ya con tu corrección por material)':''}.`}
+function tune(){if(!res)return;const f0=res.f0/1e6,fm=+$('tu-f').value,rl=+$('tu-rl').value,R=$('tu-r').value,X=$('tu-x').value,out=$('tu-out');let h='';
+ if(fm>0){const L=res.Lf,dL=L*(fm/f0-1),tip=Math.abs(dL)/2,frs=res.fr?res.fr/1e6:f0;
+  if(Math.abs(fm-f0)/f0<0.003)h+=`<b>La frecuencia ya está bien</b> (a ${fmt(Math.abs(fm-f0),2)} MHz de la tuya).`;
+  else if(fm<f0)h+=`<b>Está larga: corta ≈ ${fmt(tip,1)} mm en cada punta.</b> El mínimo está ${fmt(f0-fm,2)} MHz abajo de tu frecuencia. Empieza cortando la mitad (≈ ${fmt(tip/2,1)} mm por punta), mide y repite: es más fácil quitar que volver a poner.`;
+  else h+=`<b>Está corta: agrega ≈ ${fmt(tip,1)} mm en cada punta.</b> El mínimo está ${fmt(fm-f0,2)} MHz arriba de tu frecuencia. Suelda alambre en las puntas o usa los trucos de abajo.`;
+  h+=` (Cálculo: el largo cambia en proporción a la frecuencia, como en un dipolo; en un meandro el cobre necesario es mayor, así que ajusta por pasos.) Tu material corre la resonancia ${fmt((frs/fm-1)*100,1)} % contra el cálculo.`;
+  if(rl>0&&rl<10)h+=` El mínimo solo baja ${fmt(rl,1)} dB: aunque la frecuencia quede bien, falta adaptar. Mide R y X y ponlas arriba.`}
+ if(R!==''&&X!==''){const z=[+R,+X],el=design(z,res.f0),m=net(el,res.f0,z);h+=`<br><br><b>Red para lo que mediste (${fmt(z[0],1)} ${z[1]<0?'−':'+'} j${fmt(Math.abs(z[1]),1)} Ω):</b> `+(el.length?el.map(e=>`${e.k==='L'?'bobina':'capacitor'} de ${fv(e)} ${e.pos==='ser'?'en serie':'entre los dos cables'}`).join(', luego ')+` (del coaxial hacia la antena, valores E24). Con eso: S11 ≈ ${fmt(s11(m.z),1)} dB.`:'ya está cerca de 50 Ω, conéctala directo.')}
+ out.className='verdict'+(h?'':'');out.innerHTML=h||'Escribe lo que mides arriba.'}
+['tu-f','tu-rl','tu-r','tu-x'].forEach(i=>$(i).addEventListener('input',tune));
+$('tu-k').onclick=()=>{if(!res||!(+$('tu-f').value>0))return;const frs=res.fr?res.fr/1e6:res.f0/1e6,k=(+$('ed-k').value||0),nk=((1+k/100)*(frs/+$('tu-f').value)-1)*100;$('ed-k').value=fmt(nk,1).replace(',','.');$('tu-f').value='';$('tu-rl').value='';$('ed-sug').click()};
 
 /* ---------- plots ---------- */
-const sc11=$('ed-s11'),q1=sc11.getContext('2d'),pc=$('ed-pat'),q2=pc.getContext('2d');
-function plotS11(){const [w,hh]=fit(sc11,q1);q1.clearRect(0,0,w,hh);if(!res)return;const {sw,f0}=res,m=30,x=f=>m+(f-sw[0][0])/(sw.at(-1)[0]-sw[0][0])*(w-m-8),y=d=>8+(-d/30)*(hh-30);
+const sc11=$('ed-s11'),q1=sc11.getContext('2d'),pc=$('ed-pat'),q2=pc.getContext('2d'),smc=$('ed-sm'),q3=smc.getContext('2d');
+function plotS11(){const [w,hh]=fit(sc11,q1);q1.clearRect(0,0,w,hh);if(!res)return;const {sw,f0,msw}=res,m=30,f1=sw[0][0],f2=sw.at(-1)[0],x=f=>m+(f-f1)/(f2-f1)*(w-m-8),y=d=>8+(-d/30)*(hh-30);
+ const b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6;q1.fillStyle=col('--line');if(b2>b1)q1.fillRect(x(b1),8,Math.max(2,x(b2)-x(b1)),hh-30);
  q1.strokeStyle=col('--line');q1.fillStyle=col('--mut');q1.font='11px Red Hat Text,sans-serif';for(const d of [0,-10,-20,-30]){q1.beginPath();q1.moveTo(m,y(d));q1.lineTo(w-8,y(d));q1.stroke();q1.fillText(d,4,y(d)+4)}
- q1.fillText(fmt(sw[0][0]/1e6,0)+' MHz',m,hh-4);q1.textAlign='right';q1.fillText(fmt(sw.at(-1)[0]/1e6,0)+' MHz',w-8,hh-4);q1.textAlign='left';
- q1.strokeStyle=col('--mut');q1.setLineDash([4,4]);q1.beginPath();q1.moveTo(x(f0),8);q1.lineTo(x(f0),hh-22);q1.stroke();q1.setLineDash([]);
- q1.strokeStyle=col('--acc');q1.lineWidth=2.5;q1.beginPath();sw.forEach((p,i)=>{const d=Math.max(-30,s11(p[1]));i?q1.lineTo(x(p[0]),y(d)):q1.moveTo(x(p[0]),y(d))});q1.stroke();q1.lineWidth=1}
+ q1.fillText(fmt(f1/1e6,0)+' MHz',m,hh-4);q1.textAlign='right';q1.fillText(fmt(f2/1e6,0)+' MHz',w-8,hh-4);q1.textAlign='left';
+ const line=(pts,cl,lw)=>{q1.strokeStyle=cl;q1.lineWidth=lw;q1.beginPath();pts.forEach((p,i)=>{const d=Math.max(-30,p[1]);i?q1.lineTo(x(p[0]),y(d)):q1.moveTo(x(p[0]),y(d))});q1.stroke()};
+ line(sw.map(p=>[p[0],s11(p[1])]),col('--mut'),1.5);line(msw,col('--acc'),2.5);q1.lineWidth=1}
+function plotSmith(){const [w,hh]=fit(smc,q3);q3.clearRect(0,0,w,hh);if(!res)return;const R=Math.min(w,hh)/2-12,cx=w/2,cy=hh/2,G=z=>cdiv([z[0]-50,z[1]],[z[0]+50,z[1]]),P=g=>[cx+g[0]*R,cy-g[1]*R];
+ q3.save();q3.beginPath();q3.arc(cx,cy,R,0,7);q3.clip();q3.strokeStyle=col('--line');q3.lineWidth=1;for(const r of [0.2,0.5,1,2,5]){q3.beginPath();q3.arc(cx+r/(1+r)*R,cy,R/(1+r),0,7);q3.stroke()}
+ for(const x of [0.2,0.5,1,2,5])for(const sg of [1,-1]){q3.beginPath();q3.arc(cx+R,cy-sg*R/x,R/x,0,7);q3.stroke()}q3.beginPath();q3.moveTo(cx-R,cy);q3.lineTo(cx+R,cy);q3.stroke();
+ q3.setLineDash([4,4]);q3.strokeStyle=col('--mut');q3.beginPath();q3.arc(cx,cy,R*0.3162,0,7);q3.stroke();q3.setLineDash([]);q3.restore();q3.strokeStyle=col('--mut');q3.beginPath();q3.arc(cx,cy,R,0,7);q3.stroke();
+ q3.fillStyle=col('--mut');q3.font='11px Red Hat Text,sans-serif';q3.fillText('−10 dB',cx+R*0.22,cy-R*0.24);
+ const tr=(pts,cl,lw)=>{q3.strokeStyle=cl;q3.lineWidth=lw;q3.beginPath();pts.forEach((z,i)=>{const p=P(G(z));i?q3.lineTo(...p):q3.moveTo(...p)});q3.stroke()};
+ tr(res.sw.map(p=>p[1]),col('--mut'),1.5);tr(res.sw.map(p=>net(res.elems,p[0],p[1]).z),col('--acc'),2.5);
+ for(const z of [res.z,net(res.elems,res.f0,res.z).z]){const p=P(G(z));q3.fillStyle='#fff';q3.strokeStyle=col('--ink');q3.lineWidth=2;q3.beginPath();q3.arc(p[0],p[1],5,0,7);q3.fill();q3.stroke()}q3.lineWidth=1}
 function plotPat(){const [w,hh]=fit(pc,q2);q2.clearRect(0,0,w,hh);if(!res)return;const {D}=res,cx=w/2,cy=hh/2,R=Math.min(w,hh)/2-16,r=g=>Math.max(0,(g+20)/32)*R;
  q2.strokeStyle=col('--line');q2.fillStyle=col('--mut');q2.font='11px Red Hat Text,sans-serif';for(const g of [-20,-10,0,10]){q2.beginPath();q2.arc(cx,cy,Math.max(1,r(g)),0,7);q2.stroke();q2.fillText(g+' dBi',cx+3,cy-r(g)-2)}
  q2.textAlign='right';q2.fillText('frente',cx-4,12);q2.fillText('atrás',cx-4,hh-4);q2.textAlign='left';
  [[0,col('--acc')],[Math.PI/2,col('--blu')]].forEach(([ph,cl])=>{q2.strokeStyle=cl;q2.lineWidth=2.5;q2.beginPath();for(let i=0;i<=144;i++){const psi=i*2*Math.PI/144;let th=psi,p=ph;if(psi>Math.PI){th=2*Math.PI-psi;p=ph+Math.PI}const g=D(Math.min(th,Math.PI-1e-6),p),rr=r(g),X=cx+rr*Math.sin(psi),Y=cy-rr*Math.cos(psi);i?q2.lineTo(X,Y):q2.moveTo(X,Y)}q2.stroke()});q2.lineWidth=1}
-new ResizeObserver(()=>{plotS11();plotPat()}).observe(pc);
+new ResizeObserver(()=>{plotS11();plotSmith();plotPat()}).observe(pc);
 hint();resize();setTimeout(()=>$('ed-sug').click(),50);
 }
 </script></body></html>

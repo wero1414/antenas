@@ -905,7 +905,7 @@ function build(wires,a){
   return{U,a};
 }
 const mir=(p,h)=>[p[0],p[1],-2*h-p[2]];
-function solve(model,f,feeds,h){ // feeds: [{u:index,V}] ; h=null -> free space
+function solve(model,f,feeds,h,Rp){ // feeds: [{u:index,V}] ; h=null -> free space
   const {U,a}=model,N=U.length,k=2*Math.PI*f/C0,w=2*Math.PI*f;
   const Zr=new Float64Array(N*N),Zi=new Float64Array(N*N);
   const cf=1/(w*EPS); // 1/(jωε) = -j cf
@@ -920,7 +920,7 @@ function solve(model,f,feeds,h){ // feeds: [{u:index,V}] ; h=null -> free space
         const T=sg===1?(x=>x):(x=>mir(x,h));
         // vector term: jωμ ΔLm·ΔLn ψ(n,m); ψ normalized by |ΔLn|
         const s1=piece(T(un.m),T(un.p),um.p,a,k),s2=piece(T(un.p),T(un.q),um.p,a,k);
-        const dot=(dLm[0]*dLn[0]+dLm[1]*dLn[1]+dLm[2]*dLn[2])/lenN; // image of horizontal current reversed: handled by sg
+        const dN=sg===1?dLn:[dLn[0],dLn[1],-dLn[2]],dot=(dLm[0]*dN[0]+dLm[1]*dN[1]+dLm[2]*dN[2])/lenN;
         const vr=s1[0]+s2[0],vi=s1[1]+s2[1];
         zr+=sg*(-w*MU*dot*vi); zi+=sg*(w*MU*dot*vr);
         // scalar term: (1/jωε)[ψ(n+,m+)-ψ(n-,m+)-ψ(n+,m-)+ψ(n-,m-)], cells normalized by their length
@@ -929,6 +929,7 @@ function solve(model,f,feeds,h){ // feeds: [{u:index,V}] ; h=null -> free space
         // multiply by -j cf: (sr+j si)(-j cf) = si cf - j sr cf
         zr+=sg*(si*cf); zi+=sg*(-sr*cf);
       }
+      if(m===n&&Rp)zr+=Rp*lenN;
       Zr[m*N+n]=zr;Zi[m*N+n]=zi;}}
   const Vr=new Float64Array(N),Vi=new Float64Array(N);for(const fd of feeds)Vr[fd.u]+=fd.V;
   const I=csolve(Zr,Zi,Vr,Vi,N);

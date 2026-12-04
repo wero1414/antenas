@@ -23,9 +23,14 @@
 <label>Espacio que tienes: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label>
 <label>¿Hay metal detrás de la antena?<select id="ed-r"><option value="0">No</option><option value="1">Sí</option></select></label>
 <label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
+<label>Banda que debe cubrir: desde (MHz)<input id="ed-b1" type="number" value="433.05" step="any"></label>
+<label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
 <label>Tipo de antena<select id="ed-t"><option value="auto">La que quepa</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
 </div>
-<details><summary>Material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label></div>
+<details><summary>Conductor y material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
+<label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
+<label>Corrección por material (%)<input id="ed-k" type="number" value="0" step="0.5" min="0" max="40"></label></div>
+<p class="exp">Corrección por material: este cálculo es en el aire. El FR-4, la caja de plástico o un recubrimiento bajan la resonancia. No hay un número fijo, así que se calibra: construye una, mide dónde resuena y pon aquí (f calculada ÷ f medida − 1) × 100. Desde ese momento los diseños ya salen corregidos para tu material.</p>
 <p class="exp">2 mm sirve para alambre de cobre de calibre 12 o una pista de PCB de 2 mm. Una pista más angosta resuena casi igual pero tiene menos ancho de banda.</p></details>
 <div class="row"><button type="button" id="ed-sug" class="on">Calcular antena</button></div>
 
@@ -41,23 +46,53 @@
 <div><span>Cuánto rebota en tu frecuencia (S11)</span><strong id="o-s">—</strong></div>
 <div><span>Impedancia en tu frecuencia</span><strong id="o-z">—</strong></div>
 <div><span>Rango que cubre (S11 menor que −10 dB)</span><strong id="o-bw">—</strong></div>
-<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div></div>
+<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div>
+<div><span>Eficiencia de radiación (cobre)</span><strong id="o-eff">—</strong></div>
+<div><span>Ganancia real con la red y el rebote</span><strong id="o-gr">—</strong></div>
+<div><span>Recorte: 1 mm menos en cada punta sube</span><strong id="o-trim">—</strong></div></div>
 <p class="exp">S11: −10 dB = rebota el 10 % de la potencia; −20 dB = el 1 %. Menor (más negativo) es mejor. Ganancia en dBi: 2.15 es la de un dipolo solo; más de eso significa que concentra la potencia hacia un lado.</p>
 
 <h4 class="step"><i>4</i>Cómo conectarla</h4>
 <div class="conn" id="ed-conn"></div>
 <p class="steps" id="o-m"></p>
+<div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>S11 en tu frecuencia con la red</span><strong id="o-ms">—</strong></div><div><span>Rango que cubre con la red</span><strong id="o-mbw">—</strong></div><div><span>Potencia que se pierde en la red</span><strong id="o-ml">—</strong></div><div><span>¿Cubre tu banda?</span><strong id="o-band">—</strong></div></div>
+<p class="exp">Con valores comerciales (serie E24) y pérdidas típicas: bobinas Q = 40, capacitores Q = 200 [valores típicos, sin verificar; revisa la hoja de datos de las piezas que uses].</p>
+
+<h4 class="step"><i>7</i>Ajuste fino con el analizador (JDSU, NanoVNA)</h4>
+<div class="verdict" id="tu-cfg">Calcula una antena primero.</div>
+<p class="exp">Pon aquí lo que mides y te digo qué cortar, qué agregar o qué pieza cambiar.</p>
+<div class="grid">
+<label>Frecuencia donde está el mínimo medido (MHz)<input id="tu-f" type="number" step="any" placeholder="ej. 425.3"></label>
+<label>Pérdida de retorno en ese mínimo (dB, positivo)<input id="tu-rl" type="number" step="0.1" placeholder="ej. 18"></label>
+<label>Opcional: R medida en tu frecuencia (Ω), con la antena sin red<input id="tu-r" type="number" step="0.1"></label>
+<label>Opcional: X medida en tu frecuencia (Ω)<input id="tu-x" type="number" step="0.1"></label>
+</div>
+<div class="verdict" id="tu-out" style="margin-top:10px">—</div>
+<div class="row"><button type="button" id="tu-k">Guardar esta diferencia como corrección por material y recalcular</button></div>
+<details><summary>Trucos para mover la frecuencia sin rehacer la antena</summary><ul class="steps">
+<li><b>Bajar la frecuencia</b> (la antena está corta): suelda un tramo de alambre en cada punta; o pon una gota grande de estaño en cada punta, que agrega un poco de capacidad (mueve poco, solo para ajustes finos); o dobla las puntas hacia la tierra o el metal (más acoplamiento, baja la f y también la R).</li>
+<li><b>Subir la frecuencia</b> (la antena está larga): corta la pista con cúter, 1 mm por punta a la vez, y mide después de cada corte; en un meandro puedes puentear con estaño una vuelta del zigzag, que la acorta de golpe.</li>
+<li><b>La frecuencia está bien pero el mínimo no baja</b>: no es el largo, es la impedancia. Mide R y X en tu frecuencia y cambia la red (paso 4); en una F invertida, mueve la toma: más lejos del corto sube la R.</li>
+<li>Todo esto es cualitativo: cuánto mueve una gota de estaño o un doblez depende de la geometría. Mide después de cada cambio.</li></ul></details>
+
+<h4 class="step"><i>8</i>¿Hasta dónde llega?</h4>
+<div class="grid"><label>Potencia del transmisor (dBm)<input id="lb-tx" type="number" value="10" step="1"></label><label>Sensibilidad del receptor (dBm, de su hoja de datos)<input id="lb-rx" type="number" value="-110" step="1"></label><label>Ganancia de la antena del otro lado (dBi)<input id="lb-g" type="number" value="2" step="0.5"></label><label>Margen para paredes, cuerpos y desvanecimiento (dB)<input id="lb-m" type="number" value="20" step="1"></label></div>
+<div class="out"><div><span>Alcance en espacio libre, con margen</span><strong id="lb-d">—</strong></div><div><span>Sin margen (línea de vista perfecta)</span><strong id="lb-d0">—</strong></div></div>
+<p class="exp">Friis (capítulo 14) con la ganancia real de esta antena en su mejor dirección. En la práctica, el suelo, paredes y la zona de Fresnel recortan mucho; el margen es para eso.</p>
 
 <h4 class="step"><i>5</i>Modifícala y mira qué pasa</h4>
 <div class="row" id="ed-mode"><button type="button" data-m="move" class="on">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover conexión</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
 <p class="steps" id="ed-hint"></p>
 <p class="steps" id="ed-st"></p>
 
-<details><summary>Gráficas: S11 contra frecuencia y patrón</summary>
+<details open><summary>Gráficas: S11, carta de Smith y patrón</summary>
 <canvas id="ed-s11" style="height:200px;margin-top:8px"></canvas>
-<p class="exp">La línea punteada es tu frecuencia. Donde la curva baja más es donde la antena trabaja mejor.</p>
+<p class="legend"><b style="background:var(--mut)"></b>antena sola<b style="background:var(--acc)"></b>con la red del paso 4<b style="background:var(--line)"></b>tu banda</p>
+<canvas id="ed-sm" style="height:auto;aspect-ratio:1/1;margin-top:8px"></canvas>
+<p class="exp">Carta de Smith del barrido: gris la antena sola, magenta con la red. El punto blanco es tu frecuencia.</p>
 <canvas id="ed-pat" style="height:300px;margin-top:8px"></canvas>
 <p class="legend"><b style="background:var(--acc)"></b>vista a lo ancho<b style="background:var(--blu)"></b>vista a lo alto. Arriba = frente (lado contrario al metal).</p></details>
 
-<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). No incluye el FR-4: en PCB la antena resuena unos porcentajes más abajo, así que hazla un poco larga y recórtala midiendo [sin verificar cuánto exactamente]. No permite uniones en T entre trazos. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
+<div class="row"><button type="button" id="ed-s1p">Descargar barrido .s1p (Touchstone)</button></div>
+<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material (FR-4, plástico) se corrige con el porcentaje que calibres midiendo una antena real. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). No permite uniones en T entre trazos. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
 </div></main>
