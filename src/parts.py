@@ -500,24 +500,29 @@ const probe=document.createElement('span');probe.style.display='none';document.b
 const fit=(el)=>{const ctx=el.getContext('2d'),r=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=r.width*d;el.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return[ctx,r.width,r.height]};
 const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10((nr*nr+z[1]*z[1])/d)};
 /* IFA */
-{const D=__IFA__,cv=$('ifa-cv'),ch=$('ifa-ch');if(cv){
- const draw=()=>{const li=+$('ifa-l').value,si=+$('ifa-s').value,L=D.L[li],s=D.s[si],Z=D.Z[li][si];
+{const D=__IFA2__,cv=$('ifa-cv'),ch=$('ifa-ch');if(cv){let sh='recta',eps=1;
+ const lin=(x,xs,ys)=>{if(x<=xs[0])return ys[0];for(let i=1;i<xs.length;i++)if(x<=xs[i]){const u=(x-xs[i-1])/(xs[i]-xs[i-1]);return[ys[i-1][0]+(ys[i][0]-ys[i-1][0])*u,ys[i-1][1]+(ys[i][1]-ys[i-1][1])*u]}return ys.at(-1)};
+ const Zf=(Zs,f)=>{const k=Math.sqrt(eps),z=lin(f*k,D.f,Zs);return[z[0]/k,z[1]/k]};
+ const mea=(L,xf)=>{const XS=2.5,H=5;let pts=[[XS,H],[xf,H]],x=xf+2,left=L-(x-XS),y=H,down=true;pts.push([x,H]);while(left>1e-6){const dv=Math.min(H-1,left);y=down?y-dv:y+dv;pts.push([x,y]);left-=dv;if(left<=1e-6)break;const dx=Math.min(2,left);x+=dx;pts.push([x,y]);left-=dx;down=!down}return pts};
+ const setR=()=>{const S=D.shapes[sh];$('ifa-l').max=S.L.length-1;$('ifa-s').max=S.s.length-1;if(+$('ifa-l').value>S.L.length-1)$('ifa-l').value=S.L.length-1;if(+$('ifa-s').value>S.s.length-1)$('ifa-s').value=S.s.length-1};
+ const draw=()=>{const S=D.shapes[sh],li=+$('ifa-l').value,si=+$('ifa-s').value,L=S.L[li],s=S.s[si],Zs=S.Z[li][si];
   $('ifa-lv').textContent=L+' mm';$('ifa-sv').textContent=s+' mm';
-  let bi=0;Z.forEach((z,i)=>{if(s11(z)<s11(Z[bi]))bi=i});const k=D.f.indexOf(2450),z=Z[k];
-  $('ifa-fr').textContent=D.f[bi]+' MHz ('+fmt(s11(Z[bi]),1)+' dB)';$('ifa-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('ifa-s11').textContent=fmt(s11(z),1)+' dB';
-  // geometry: ground 40x25 mm below y=0, antenna above
-  let [c,W,H]=fit(cv);c.clearRect(0,0,W,H);const sc=Math.min((W-20)/40,(H-20)/(25*0.45+7)),ox=(W-40*sc)/2,oy=10+7*sc;const P=(x,y)=>[ox+x*sc,oy-y*sc];
-  c.fillStyle='#b87333';c.globalAlpha=0.35;c.fillRect(ox,oy,40*sc,H-oy-4);c.globalAlpha=1;c.fillStyle=col('--mut');c.font='12px Red Hat Text,sans-serif';c.fillText('plano de tierra (la otra mitad de la antena)',ox+6,oy+18);
-  c.strokeStyle='#d9822b';c.lineWidth=Math.max(2,0.9*sc);c.lineCap='square';c.beginPath();c.moveTo(...P(2.5,0));c.lineTo(...P(2.5,5));c.lineTo(...P(2.5+L,5));c.moveTo(...P(2.5+s,0));c.lineTo(...P(2.5+s,5));c.stroke();
+  const F=[];for(let f=2000;f<=3000;f+=10)F.push([f,Zf(Zs,f)]);let bi=0;F.forEach((q,i)=>{if(s11(q[1])<s11(F[bi][1]))bi=i});const z=Zf(Zs,2450);
+  $('ifa-fr').textContent=F[bi][0]+' MHz ('+fmt(s11(F[bi][1]),1)+' dB)';$('ifa-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('ifa-s11').textContent=fmt(s11(z),1)+' dB';
+  const arm=sh==='recta'?[[2.5,5],[2.5+s,5],[2.5+L,5]]:mea(L,2.5+s),xmax=Math.max(...arm.map(p=>p[0]));
+  let [c,W,H]=fit(cv);c.clearRect(0,0,W,H);const span=Math.max(40,xmax+3),sc=Math.min((W-20)/span,(H-20)/(25*0.45+7)),ox=(W-span*sc)/2,oy=10+7*sc,P=(x,y)=>[ox+x*sc,oy-y*sc];
+  c.fillStyle='#b87333';c.globalAlpha=0.35;c.fillRect(ox,oy,40*sc,H-oy-4);c.globalAlpha=1;c.fillStyle=col('--mut');c.font='12px Red Hat Text,sans-serif';c.fillText('plano de tierra 40 × 25 mm (la otra mitad de la antena)',ox+6,oy+18);
+  c.strokeStyle='#d9822b';c.lineWidth=Math.max(1.5,(sh==='recta'?0.9:0.5)*sc);c.lineCap='square';c.beginPath();c.moveTo(...P(2.5,0));c.lineTo(...P(2.5,5));c.moveTo(...P(2.5+s,0));c.lineTo(...P(2.5+s,5));arm.forEach((p,i)=>i?c.lineTo(...P(...p)):c.moveTo(...P(...p)));c.stroke();
   const q=P(2.5+s,1.2);c.fillStyle='#fff';c.strokeStyle=col('--ink');c.lineWidth=1.5;c.beginPath();c.arc(q[0],q[1],6,0,7);c.fill();c.stroke();
-  c.fillStyle=col('--mut');c.fillText('corto',P(2.5,0)[0]-2,P(0,6.2)[1]);c.fillText('toma',q[0]+8,q[1]+4);c.textAlign='right';c.fillText('brazo '+L+' mm',P(2.5+L,6.2)[0],P(0,6.2)[1]);c.textAlign='left';
-  // S11 chart
+  c.fillStyle=col('--mut');c.fillText('corto',P(2.5,0)[0]-2,P(0,6.2)[1]);c.fillText('toma',q[0]+8,q[1]+4);c.textAlign='right';c.fillText((sh==='recta'?'brazo ':'')+L+' mm de cobre'+(sh==='recta'?'':`, ocupa ${fmt(xmax-2.5,1)} mm`),W-8,P(0,6.2)[1]);c.textAlign='left';
   [c,W,H]=fit(ch);c.clearRect(0,0,W,H);const m=30,x=f=>m+(f-2000)/1000*(W-m-8),y=d=>8+(-d/30)*(H-30);
   c.fillStyle=col('--line');c.fillRect(x(2400),8,x(2483.5)-x(2400),H-30);
   c.strokeStyle=col('--line');c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';for(const d of [0,-10,-20,-30]){c.beginPath();c.moveTo(m,y(d));c.lineTo(W-8,y(d));c.stroke();c.fillText(d,4,y(d)+4)}
   c.fillText('2000 MHz',m,H-4);c.textAlign='right';c.fillText('3000 MHz',W-8,H-4);c.textAlign='left';
-  c.strokeStyle=col('--acc');c.lineWidth=2.5;c.beginPath();Z.forEach((z,i)=>{const d=Math.max(-30,s11(z));i?c.lineTo(x(D.f[i]),y(d)):c.moveTo(x(D.f[i]),y(d))});c.stroke();c.lineWidth=1};
- ['ifa-l','ifa-s'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv);}}
+  c.strokeStyle=col('--acc');c.lineWidth=2.5;c.beginPath();F.forEach((q,i)=>{const d=Math.max(-30,s11(q[1]));i?c.lineTo(x(q[0]),y(d)):c.moveTo(x(q[0]),y(d))});c.stroke();c.lineWidth=1};
+ const grp=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v);setR();draw()});
+ grp('ifa-sh',v=>{sh=v;$('ifa-l').value=v==='recta'?6:6;$('ifa-s').value=2});grp('ifa-mat',v=>{eps=+v});
+ setR();['ifa-l','ifa-s'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv);}}
 /* NFC */
 {const cv=$('nf-cv');if(cv){const MU=4e-7*Math.PI,F=13.56e6,W0=2*Math.PI*F,RHO=1.72e-8;
  const calc=()=>{const dout=+$('nf-d').value/1000,N=+$('nf-n').value,w=+$('nf-w').value/1000,s=+$('nf-s').value/1000,t=+$('nf-t').value*1e-6,Cc=+$('nf-c').value*1e-12,I=+$('nf-i').value/1000;

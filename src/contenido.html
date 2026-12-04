@@ -332,26 +332,28 @@
 <li><p><strong>El corto a tierra:</strong> la pata de la F que llega al plano de tierra. Ahí la corriente es máxima y el voltaje casi cero.</p></li>
 <li><p><strong>La toma de alimentación:</strong> la otra pata, a unos milímetros del corto. Entre más lejos del corto, más voltaje y menos corriente encuentra, así que la impedancia sube. Se escoge el punto donde vale 50 Ω.</p></li></ul>
 <p><strong>Por qué los ángulos de 90°.</strong> Hay que meter unos 30 mm de brazo en 15 mm de largo, así que el brazo se dobla en zigzag. Los ángulos rectos no hacen que funcione: solo acomodan el cobre en poco espacio y son fáciles de dibujar y fabricar. El costo es que, en cada vuelta, los dos tramos verticales vecinos llevan corrientes en sentidos opuestos y sus campos se cancelan en parte (capítulo 8). Por eso un meandro necesita <em>más</em> cobre que un brazo recto para resonar en la misma frecuencia. Su R también baja y su banda se angosta. El largo que importa no es el del rectángulo que ocupa ni la suma exacta del cobre: es un largo eléctrico que solo se obtiene simulando o midiendo.</p>
-<p><strong>Comprobado en NEC2</strong>: F invertida de alambre en el aire, a 5 mm del borde de un plano de tierra de 40 × 25 mm, con la toma a 4 mm del corto (<code>sim/ifa.py</code>):</p>
-<div class="scroll"><table><thead><tr><th>Cobre del brazo</th><th>Recto: mejor S11 en</th><th>Meandro: mejor S11 en</th></tr></thead><tbody>
-<tr><td>28 mm</td><td>2425 MHz (−24 dB)</td><td>3000 MHz o más (−5.8 dB)</td></tr>
-<tr><td>32 mm</td><td>2175 MHz (−14 dB)</td><td>2725 MHz (−7.6 dB)</td></tr>
-<tr><td>36 mm</td><td>2000 MHz o menos</td><td>2450 MHz (−11.8 dB)</td></tr>
-<tr><td>40 mm</td><td>2000 MHz o menos</td><td>2300 MHz (−17.5 dB)</td></tr>
-<tr><td>44 mm</td><td>2000 MHz o menos</td><td>2150 MHz (−35 dB)</td></tr></tbody></table></div>
+<p><strong>Comprobado en NEC2</strong>: F invertida a 5 mm del borde de un plano de tierra de 40 × 25 mm (<code>sim/ifa2.py</code>). Para cada largo de cobre se buscó la toma que mejor adapta, y se anotó dónde queda el mejor S11 entre 2000 y 3000 MHz:</p>
+<div class="scroll"><table><thead><tr><th>Cobre del brazo</th><th>Recto, en el aire</th><th>Con vueltas, en el aire</th><th>Con vueltas, en FR-4</th></tr></thead><tbody>
+<tr><td>24 mm</td><td>2830 MHz</td><td>3000 MHz o más</td><td>2890 MHz</td></tr>
+<tr><td>28 mm</td><td>2430 MHz</td><td>3000 MHz o más</td><td>2590 MHz</td></tr>
+<tr><td>32 mm</td><td>2040 MHz</td><td>2910 MHz</td><td>2280 MHz</td></tr>
+<tr><td>36 mm</td><td>—</td><td>2580 MHz</td><td>2020 MHz</td></tr>
+<tr><td>40 mm</td><td>—</td><td>2340 MHz</td><td>2000 MHz o menos</td></tr></tbody></table></div>
 <p>En el <a href="editor.html">diseñador de antenas</a> elige «F invertida en meandro», 2.45 GHz, pista de 0.5 mm, 15 mm de ancho máximo y unos 6 mm libres arriba de la tierra. En el aire no le alcanza el espacio para resonar. Con FR-4 de 1.6 mm (εeff 1.6) resuelve un brazo de unos 30 mm de cobre con 9 vueltas de 90° en unos 13 × 5.5 mm, cerca de los 15.2 × 5.7 mm de AN043. Eso muestra por qué esa antena solo funciona sobre la tarjeta: el FR-4 es parte del diseño.</p>
-<p>Con el mismo cobre, el meandro resuena cientos de MHz más arriba. Para llegar a 2.45 GHz, el recto necesita unos 28 mm y el meandro unos 36 a 38 mm.</p>
+<p>Con el mismo cobre, las vueltas resuenan cientos de MHz más arriba: en el aire, el brazo recto llega a 2.45 GHz con unos 28 mm y el de vueltas necesita unos 38 mm. Sobre FR-4 todo baja: con vueltas bastan unos 30 a 32 mm. Lo puedes ver moviendo la simulación de abajo.</p>
 <p><strong>Cómo funciona junto al resto de la tarjeta.</strong> La F es medio dipolo; la otra mitad es el plano de tierra de toda la tarjeta, donde también circula corriente de antena. Por eso:</p>
 <ul><li><p>Espressif pide al menos 15 mm sin cobre, pistas ni componentes alrededor de la antena si no puede quedar fuera del borde de la tarjeta, con el punto de alimentación del lado de la tarjeta.</p></li>
 <li><p>Copia la antena de referencia exacta, con el mismo grosor y material de tarjeta. AN043 advierte que cambios pequeños en las medidas pueden afectar mucho el desempeño.</p></li>
 <li><p>Espressif recomienda dejar un circuito de adaptación CLC lo más cerca posible de la antena, para ajustarla ya montada en tu producto.</p></li></ul>
-<style>#lab-arr .out strong,#lab-ifa .out strong,#lab-nfc .out strong,#lab-smith .out strong,#lab-dtf .out strong{white-space:normal;font-size:20px;line-height:1.2}</style><div class="lab sim" id="lab-ifa"><h4>Simulación NEC2: mueve el brazo y la toma</h4><p class="why">Datos calculados con NEC2: alambre de cobre equivalente a una pista de 0.9 mm, en el aire, sobre una tierra de 40 × 25 mm. Cambia el largo del brazo y la distancia del corto a la toma; mira cómo se mueven la resonancia y la impedancia.</p>
+<style>#lab-arr .out strong,#lab-ifa .out strong,#lab-nfc .out strong,#lab-smith .out strong,#lab-dtf .out strong{white-space:normal;font-size:20px;line-height:1.2}</style><div class="lab sim" id="lab-ifa"><h4>Simulación NEC2: mueve el brazo y la toma</h4><p class="why">Datos calculados con NEC2 sobre una tierra de 40 × 25 mm. Brazo recto: pista de 0.9 mm. Con vueltas: pista de 0.5 mm, zigzag de 2 mm de paso que baja hasta 1 mm de la tierra, como en el módulo. El FR-4 se aplica como medio efectivo (εeff = 1.6, capítulo 15.3 y diseñador). Cambia el largo del brazo y la distancia del corto a la toma; mira cómo se mueven la resonancia y la impedancia.</p>
+<div class="row" id="ifa-sh"><button type="button" data-v="recta" class="on">Brazo recto</button><button type="button" data-v="meandro">Con vueltas de 90° (como el ESP32)</button></div>
+<div class="row" id="ifa-mat"><button type="button" data-v="1" class="on">En el aire</button><button type="button" data-v="1.6">Sobre FR-4 de 1.6 mm (εeff 1.6)</button></div>
 <canvas id="ifa-cv" style="height:200px"></canvas>
-<div class="grid" style="margin-top:10px"><label>Largo del brazo <b id="ifa-lv"></b><input id="ifa-l" type="range" min="0" max="7" step="1" value="5"></label>
+<div class="grid" style="margin-top:10px"><label>Cobre del brazo <b id="ifa-lv"></b><input id="ifa-l" type="range" min="0" max="9" step="1" value="6"></label>
 <label>Distancia corto → toma <b id="ifa-sv"></b><input id="ifa-s" type="range" min="0" max="7" step="1" value="3"></label></div>
 <div class="out"><div><span>Mejor S11 en</span><strong id="ifa-fr"></strong></div><div><span>Z a 2450 MHz</span><strong id="ifa-z"></strong></div><div><span>S11 a 2450 MHz</span><strong id="ifa-s11"></strong></div></div>
 <canvas id="ifa-ch" style="height:190px;margin-top:10px"></canvas>
-<p class="steps">La franja marca la banda de 2400 a 2483.5 MHz. Si mueves la toma lejos del corto la R sube; si alargas el brazo la resonancia baja. En una tarjeta de FR-4 todo queda unos cientos de MHz más abajo, así que la antena real es más corta que estos números.</p></div>
+<p class="steps">La franja marca la banda de 2400 a 2483.5 MHz. Si mueves la toma lejos del corto la R sube; si alargas el brazo la resonancia baja. Cambia a FR-4: la misma antena resuena unos 500 MHz más abajo, por eso en la tarjeta real el brazo es más corto. Y compara recto contra vueltas: con el mismo cobre, las vueltas resuenan más arriba.</p></div>
 
 <h3 id="154-antenas-nfc">15.4 NFC a 13.56 MHz: bobinas, no antenas</h3>
 <p>Las "antenas" NFC son espirales porque no radian: son la mitad de un transformador. A 13.56 MHz, λ = 299 792 458 ÷ 13 560 000 = 22.1 m. Una espiral de 5 cm mide λ/440, así que casi no lanza onda (capítulo 15.1). El lector y la tarjeta se acoplan por el campo magnético cercano, que cae con la distancia al cubo. Por eso el alcance es de unos centímetros.</p>
