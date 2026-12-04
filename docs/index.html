@@ -386,7 +386,40 @@ a{color:var(--blu)}
 <h3 id="123-dos-frecuencias-a-la-vez">12.3 Dos frecuencias a la vez</h3>
 <p>Una red L sirve para una frecuencia. Para 315 y 433.92 MHz al mismo tiempo se necesitan cuatro elementos, y los valores ya no se sacan a mano: se buscan con un programa (por ejemplo <code>tools/match_dual.py</code> de este repositorio) a partir de la impedancia medida en las dos frecuencias.</p>
 <h3 id="124-la-carta-de-smith">12.4 La carta de Smith</h3>
-<p>El VNA muestra la impedancia en un círculo llamado carta de Smith (Smith chart). El centro es 50 Ω exactos; el borde es reflexión total. Cada componente que agregas mueve el punto en una dirección conocida: una bobina en serie lo mueve por un círculo de R constante hacia arriba, un capacitor en paralelo lo mueve por otro tipo de círculo hacia abajo. Adaptar es llevar el punto al centro. Con la red L de arriba lo puedes comprobar en el laboratorio 8.</p>
+<p>La carta de Smith es la pantalla donde un VNA o un analizador de antenas dibuja la impedancia. No es otra cosa que Γ (capítulo 7) dibujado como un punto: Γ = (Z − 50)/(Z + 50) es un número complejo de tamaño 0 a 1, y su parte real va en el eje horizontal y su parte imaginaria en el vertical. Encima se dibujan líneas para leer Z directo sin hacer la cuenta.</p>
+<ul><li><p><strong>El centro</strong> es Γ = 0, o sea Z = 50 Ω exactos: nada rebota.</p></li>
+<li><p><strong>El borde</strong> es |Γ| = 1: rebota todo. Punta izquierda = corto (0 Ω), punta derecha = abierto (∞), y el resto del borde son bobinas o capacitores puros.</p></li>
+<li><p><strong>La línea horizontal</strong> son resistencias puras (X = 0): a la izquierda del centro, menos de 50 Ω; a la derecha, más.</p></li>
+<li><p><strong>Mitad de arriba = inductivo</strong> (X &gt; 0, como una bobina). <strong>Mitad de abajo = capacitivo</strong> (X &lt; 0).</p></li>
+<li><p><strong>Los círculos completos</strong> son R constante; <strong>los arcos</strong> que salen de la punta derecha son X constante. Los números de la carta están divididos entre 50: el círculo "1" es R = 50 Ω, el arco "+1" es X = +50 Ω.</p></li>
+<li><p><strong>La distancia al centro</strong> es |Γ|: de ahí salen la ROE y la pérdida de retorno. Un círculo alrededor del centro es ROE constante.</p></li></ul>
+<p><strong>Cómo se mueve el punto con cada componente.</strong> Una bobina en serie lo sube por su círculo de R constante; un capacitor en serie lo baja por el mismo círculo. En paralelo se mueve por círculos de G constante (los mismos círculos, girados): un capacitor en paralelo lo baja, una bobina en paralelo lo sube. Un tramo de cable de 50 Ω lo gira alrededor del centro en sentido horario: λ/2 de cable da una vuelta completa. Adaptar una antena es llevar el punto al centro con esos movimientos; la red L (capítulo 12.1) es un movimiento en serie y uno en paralelo.</p>
+<div class="lab sim" id="lab-smith"><h4>Carta de Smith con datos de NEC2</h4><p class="why">La curva es el dipolo de 325.7 mm del capítulo 9 simulado de 250 a 700 MHz. Mueve la frecuencia y mira el punto. Luego agrega cable entre el analizador y la antena, con y sin pérdida: así ves por qué hay que calibrar en la punta del cable.</p>
+<canvas id="sm-cv" style="height:auto;aspect-ratio:1/1"></canvas>
+<div class="grid" style="margin-top:10px"><label>Frecuencia <b id="sm-fv"></b><input id="sm-f" type="range" min="0" max="90" step="1" value="37"></label>
+<label>Cable de 50 Ω entre analizador y antena <b id="sm-lv"></b><input id="sm-l" type="range" min="0" max="200" step="1" value="0"></label>
+<label>Pérdida del cable <b id="sm-av"></b><input id="sm-a" type="range" min="0" max="2" step="0.05" value="0"></label></div>
+<div class="out"><div><span>Z que ve el analizador</span><strong id="sm-z"></strong></div><div><span>|Γ|</span><strong id="sm-g"></strong></div><div><span>ROE</span><strong id="sm-v"></strong></div><div><span>Pérdida de retorno</span><strong id="sm-rl"></strong></div></div>
+<p class="steps" id="sm-st"></p>
+<p class="steps">Cable: factor de velocidad 0.66, como el RG-58 o el RG-316 [típico; revisa la hoja de tu cable]. Z que se ve a través del cable: Z<sub>in</sub> = 50·(Z + j50·tan βl)/(50 + jZ·tan βl), con β = 2πf/(0.66c), y con pérdida Γ<sub>in</sub> = Γ·e<sup>−2αl</sup>.</p></div>
+<h3 id="125-medir-con-un-analizador-de-cables-y-antenas">12.5 Medir con un analizador de cables y antenas (JDSU / VIAVI)</h3>
+<p>Un analizador de cables y antenas, como los JDSU/VIAVI CellAdvisor JD720C, es un VNA de un puerto hecho para campo. Mide cuánto rebota en su conector a cada frecuencia y de ahí calcula todo lo demás. La serie JD720C ofrece reflexión (ROE o pérdida de retorno), distancia a falla (DTF), pérdida de cable con un puerto, fase de un puerto y carta de Smith; la transmisión de dos puertos solo viene en el JD725C y el JD726C. Lo mismo hace un NanoVNA, con otros menús.</p>
+<p><strong>Paso 0: calibrar (OSL).</strong> El aparato mide en su conector; todo lo que pongas entre el conector y la antena (adaptadores, un cable) también se mide. La calibración Open–Short–Load mueve el punto de referencia: le conectas un abierto, un corto y una carga de 50 Ω conocidos, y desde ese momento mide como si estuviera en ese punto. Calibra en la punta del cable que vas a usar, en el mismo rango de frecuencias que vas a medir. Si cambias el rango o el cable, vuelve a calibrar [regla general de VNA; tu modelo puede interpolar dentro del rango calibrado].</p>
+<p><strong>Probar una antena (Reflection).</strong></p>
+<ol><li><p>Rango: la banda de la antena con margen a los lados, por ejemplo 380–480 MHz para 433.92 MHz.</p></li>
+<li><p>Calibra OSL en la punta del cable de prueba.</p></li>
+<li><p>Conecta la antena en su lugar final, con la caja cerrada y lejos de tu mano: el entorno la desintoniza (capítulo 15).</p></li>
+<li><p>Lee la pérdida de retorno con un marcador en tu frecuencia. 10 dB (ROE 1.9) es aceptable para un equipo chico; las instalaciones celulares suelen pedir 14 a 15 dB (ROE 1.5 a 1.4) [criterio típico de la industria; depende del operador].</p></li>
+<li><p>Si el mínimo de la curva está corrido, la antena está larga (mínimo abajo) o corta (mínimo arriba). Si el mínimo no baja, la antena resuena pero su R no es 50 Ω: pasa a la carta de Smith, lee Z y calcula la red L (capítulo 12.1).</p></li></ol>
+<p><strong>La trampa del cable con pérdida.</strong> Lo que rebota cruza el cable dos veces, así que la pérdida de retorno medida al principio del cable = la de la antena + 2 × la pérdida del cable. Una antena mala con pérdida de retorno de 6 dB (ROE 3), detrás de un cable de 3 dB, se lee como 12 dB y parece buena. Por eso la antena se mide calibrando en la punta del cable, y el cable se mide aparte.</p>
+<p><strong>Probar un cable: pérdida con un puerto (1-Port Cable Loss).</strong> Calibra en el conector del aparato, conecta el cable y deja la otra punta abierta o en corto: todo rebota, y lo que regresa perdió el doble de la pérdida del cable. El aparato divide entre dos y muestra la pérdida de una pasada [verifica en el manual de tu modelo]. Si la curva tiene ondulaciones grandes, hay un conector malo o el cable está aplastado.</p>
+<p><strong>Encontrar una falla: distancia a falla (DTF).</strong> El aparato barre un rango de frecuencias y lo convierte en una gráfica de reflexión contra distancia. Cada conector, doblez o golpe del cable sale como un pico a su distancia; al final debe haber una carga de 50 Ω o la antena.</p>
+<ul><li><p>Escoge el tipo de cable en su lista o pon su factor de velocidad y su pérdida por metro. Con un factor de velocidad equivocado, todas las distancias salen mal en la misma proporción.</p></li>
+<li><p><strong>Resolución</strong> = 1.5×10⁸ · VF / ancho del barrido: con VF 0.66 y 500 MHz de barrido, 1.5×10⁸ × 0.66 / 500×10⁶ = 0.20 m. <strong>Distancia máxima</strong> = (puntos − 1) × resolución. Más barrido da más detalle y menos alcance. Barre dentro de la banda que pasa la antena, porque si no la antena aparece como una falla gigante (por eso el JD720C ofrece configurar una banda distinta solo para DTF).</p></li></ul>
+<div class="lab" id="lab-dtf"><h4>Calculadora de DTF</h4>
+<div class="grid"><label>Ancho del barrido (MHz)<input id="dt-s" type="number" value="500" step="10" min="1"></label><label>Factor de velocidad<input id="dt-v" type="number" value="0.66" step="0.01" min="0.5" max="1"></label><label>Puntos<input id="dt-n" type="number" value="1001" step="1" min="11"></label><label>Pérdida del cable (dB por cada 100 m a esa frecuencia)<input id="dt-a" type="number" value="25" step="1" min="0"></label><label>Largo del cable (m)<input id="dt-L" type="number" value="30" step="1" min="0"></label><label>Pérdida de retorno real de la antena (dB)<input id="dt-r" type="number" value="6" step="0.5" min="0"></label></div>
+<div class="out"><div><span>Resolución</span><strong id="dt-res"></strong></div><div><span>Distancia máxima</span><strong id="dt-max"></strong></div><div><span>Pérdida de una pasada</span><strong id="dt-one"></strong></div><div><span>Pérdida de retorno que lees al principio</span><strong id="dt-rl"></strong></div></div></div>
+<p><strong>Seguridad del equipo.</strong> Nunca conectes el puerto a un transmisor encendido ni a una antena junto a un transmisor potente: el puerto aguanta poca potencia. Revisa el máximo de entrada en la hoja de datos de tu modelo antes de medir en un sitio con equipos al aire.</p>
 <div class="lab" id="lab-m"><h4>Calculadora de red L</h4><p class="why">Bobina en serie con la antena y capacitor en paralelo del lado del cable (capítulo 12.1). Sirve cuando la antena es menor de 50 Ω y X = 0.</p>
 <div class="grid"><label>R antena (Ω)<input id="m-r" type="number" value="3" min="0.1" max="49.9" step="0.1"></label>
 <label>Frecuencia (MHz)<input id="m-f" type="number" value="433.92" step="any"></label>
@@ -395,6 +428,7 @@ a{color:var(--blu)}
 <p class="steps" id="m-st"></p></div>
 <h2 id="c13">13. Balun, corriente de modo común y ferritas</h2>
 <p>El coaxial es desbalanceado (un centro y una malla) y el dipolo es balanceado (dos brazos iguales). Si los conectas directo, parte de la corriente se escapa por el lado de afuera de la malla y el cable se vuelve parte de la antena.</p>
+
 <p><strong>Cómo lleva la señal un coaxial.</strong> La corriente va por el centro y regresa por la cara interior de la malla: iguales y opuestas, no radian (capítulo 8). A RF la corriente solo circula cerca de la superficie de un conductor (efecto piel, skin effect), así que la cara de adentro y la de afuera de la malla funcionan como dos conductores distintos.</p>
 <p><strong>Lo que falla en el dipolo.</strong> Un brazo va al centro y otro a la malla. En el punto de alimentación la corriente de la malla tiene dos caminos: hacia su brazo del dipolo, o de regreso por la cara de afuera de la malla. Parte se va por afuera. Esa es la <strong>corriente de modo común</strong> (common-mode current), y causa:</p>
 <ul><li><p>El cable radia y el patrón se tuerce hacia un lado.</p></li><li><p>La sintonización cambia cuando mueves o tocas el cable.</p></li><li><p>El cable recoge ruido de todo lo que tiene cerca.</p></li></ul>
@@ -471,7 +505,7 @@ a{color:var(--blu)}
 <ul><li><p>Espressif pide al menos 15 mm sin cobre, pistas ni componentes alrededor de la antena si no puede quedar fuera del borde de la tarjeta, con el punto de alimentación del lado de la tarjeta.</p></li>
 <li><p>Copia la antena de referencia exacta, con el mismo grosor y material de tarjeta. AN043 advierte que cambios pequeños en las medidas pueden afectar mucho el desempeño.</p></li>
 <li><p>Espressif recomienda dejar un circuito de adaptación CLC lo más cerca posible de la antena, para ajustarla ya montada en tu producto.</p></li></ul>
-<style>#lab-ifa .out strong,#lab-nfc .out strong{white-space:normal;font-size:20px;line-height:1.2}</style><div class="lab sim" id="lab-ifa"><h4>Simulación NEC2: mueve el brazo y la toma</h4><p class="why">Datos calculados con NEC2: alambre de cobre equivalente a una pista de 0.9 mm, en el aire, sobre una tierra de 40 × 25 mm. Cambia el largo del brazo y la distancia del corto a la toma; mira cómo se mueven la resonancia y la impedancia.</p>
+<style>#lab-ifa .out strong,#lab-nfc .out strong,#lab-smith .out strong,#lab-dtf .out strong{white-space:normal;font-size:20px;line-height:1.2}</style><div class="lab sim" id="lab-ifa"><h4>Simulación NEC2: mueve el brazo y la toma</h4><p class="why">Datos calculados con NEC2: alambre de cobre equivalente a una pista de 0.9 mm, en el aire, sobre una tierra de 40 × 25 mm. Cambia el largo del brazo y la distancia del corto a la toma; mira cómo se mueven la resonancia y la impedancia.</p>
 <canvas id="ifa-cv" style="height:200px"></canvas>
 <div class="grid" style="margin-top:10px"><label>Largo del brazo <b id="ifa-lv"></b><input id="ifa-l" type="range" min="0" max="7" step="1" value="5"></label>
 <label>Distancia corto → toma <b id="ifa-sv"></b><input id="ifa-s" type="range" min="0" max="7" step="1" value="3"></label></div>
@@ -878,4 +912,34 @@ const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10
   c.fillText('0 cm',m,H-4);c.textAlign='right';c.fillText('10 cm · A/m en el eje',Wd-8,H-4);c.textAlign='left';
   c.strokeStyle=col('--acc');c.lineWidth=2.5;c.beginPath();for(let i=0;i<=200;i++){const z=zmax*i/200;i?c.lineTo(x(z),y(Hz(z))):c.moveTo(x(z),y(Hz(z)))}c.stroke();c.lineWidth=1};
  ['nf-d','nf-n','nf-w','nf-s','nf-t','nf-c','nf-i'].forEach(i=>$(i).addEventListener('input',calc));new ResizeObserver(calc).observe(cv)}}
+
+/* Smith */
+{const cv=$('sm-cv');if(cv&&typeof NEC!=='undefined'){const SW=NEC.sweep,C=299792458;
+ const cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]};
+ const G=z=>cdiv([z[0]-50,z[1]],[z[0]+50,z[1]]),Zg=g=>{const z=cdiv([1+g[0],g[1]],[1-g[0],-g[1]]);return[50*z[0],50*z[1]]};
+ const thru=(z,f,l,adb)=>{if(l===0&&adb===0)return z;const b=2*Math.PI*f/(0.66*C),g=G(z),ph=-2*b*l,att=Math.pow(10,-2*adb*l/20);return Zg(cmul(g,[att*Math.cos(ph),att*Math.sin(ph)]))};
+ const draw=()=>{const fi=+$('sm-f').value,l=+$('sm-l').value/100,adb=+$('sm-a').value,[c,W,H]=fit(cv),R=Math.min(W,H)/2-14,cx=W/2,cy=H/2,P=g=>[cx+g[0]*R,cy-g[1]*R];
+  c.clearRect(0,0,W,H);c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();c.strokeStyle=col('--line');c.lineWidth=1;
+  for(const r of [0.2,0.5,1,2,5]){c.beginPath();c.arc(cx+r/(1+r)*R,cy,R/(1+r),0,7);c.stroke()}
+  for(const x of [0.2,0.5,1,2,5])for(const sg of [1,-1]){c.beginPath();c.arc(cx+R,cy-sg*R/x,R/x,0,7);c.stroke()}
+  c.beginPath();c.moveTo(cx-R,cy);c.lineTo(cx+R,cy);c.stroke();
+  // VSWR 2 circle
+  c.setLineDash([4,4]);c.strokeStyle=col('--mut');c.beginPath();c.arc(cx,cy,R/3,0,7);c.stroke();c.setLineDash([]);c.restore();
+  c.strokeStyle=col('--mut');c.lineWidth=1.5;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
+  c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';[[0.2,'10'],[0.5,'25'],[1,'50'],[2,'100'],[5,'250']].forEach(([r,t])=>{const x=cx+(r-1)/(r+1)*R;c.fillText(t,x+2,cy-3)});
+  c.fillText('corto',cx-R+2,cy+14);c.textAlign='right';c.fillText('abierto',cx+R-2,cy+14);c.textAlign='left';c.fillText('inductivo',cx-20,cy-R+24);c.fillText('capacitivo',cx-24,cy+R-14);c.fillText('ROE 2',cx+R/3*0.72,cy-R/3*0.72);
+  c.strokeStyle=col('--acc');c.lineWidth=2;c.beginPath();SW.forEach((p,i)=>{const q=P(G(thru([p[1],p[2]],p[0]*1e6,l,adb)));i?c.lineTo(...q):c.moveTo(...q)});c.stroke();
+  const p=SW[fi],z=thru([p[1],p[2]],p[0]*1e6,l,adb),g=G(z),m=Math.hypot(...g),q=P(g);
+  c.fillStyle='#fff';c.strokeStyle=col('--ink');c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke();
+  [['250',0],['700',SW.length-1]].forEach(([t,i])=>{const qq=P(G(thru([SW[i][1],SW[i][2]],SW[i][0]*1e6,l,adb)));c.fillStyle=col('--mut');c.fillText(t+' MHz',qq[0]+6,qq[1])});
+  $('sm-fv').textContent=p[0]+' MHz';$('sm-lv').textContent=fmt(l*100,0)+' cm';$('sm-av').textContent=fmt(adb,2)+' dB/m';
+  $('sm-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('sm-g').textContent=fmt(m,3);$('sm-v').textContent=m>0.999?'∞':fmt((1+m)/(1-m),2);$('sm-rl').textContent=fmt(-20*Math.log10(m),1)+' dB';
+  const z0=[p[1],p[2]],m0=Math.hypot(...G(z0));
+  $('sm-st').textContent=(l===0?'Sin cable: es la Z real de la antena. ':`Con ${fmt(l*100,0)} cm de cable la curva gira y la Z leída cambia, aunque la antena es la misma. `)+(adb>0&&l>0?`La pérdida encoge la curva hacia el centro: la ROE leída (${fmt((1+m)/(1-m),2)}) es mejor que la real de la antena (${fmt((1+m0)/(1-m0),2)}).`:l>0?`Sin pérdida la ROE no cambia (${fmt((1+m)/(1-m),2)}): el punto solo gira alrededor del centro.`:'')};
+ ['sm-f','sm-l','sm-a'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv)}}
+/* DTF */
+{if($('dt-s')){const calc=()=>{const sp=+$('dt-s').value*1e6,vf=+$('dt-v').value,n=+$('dt-n').value,a=+$('dt-a').value/100,L=+$('dt-L').value,rl=+$('dt-r').value;
+ const res=1.5e8*vf/sp,one=a*L;$('dt-res').textContent=res<1?fmt(res*100,1)+' cm':fmt(res,2)+' m';$('dt-max').textContent=fmt((n-1)*res,1)+' m';$('dt-one').textContent=fmt(one,2)+' dB';
+ const m=rl+2*one;$('dt-rl').textContent=fmt(m,1)+' dB (ROE '+fmt((1+10**(-m/20))/(1-10**(-m/20)),2)+' en vez de '+fmt((1+10**(-rl/20))/(1-10**(-rl/20)),2)+')'};
+ ['dt-s','dt-v','dt-n','dt-a','dt-L','dt-r'].forEach(i=>$(i).addEventListener('input',calc));calc()}}
 }</script></body></html>

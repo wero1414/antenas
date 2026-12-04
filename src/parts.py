@@ -534,4 +534,34 @@ const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10
   c.fillText('0 cm',m,H-4);c.textAlign='right';c.fillText('10 cm · A/m en el eje',Wd-8,H-4);c.textAlign='left';
   c.strokeStyle=col('--acc');c.lineWidth=2.5;c.beginPath();for(let i=0;i<=200;i++){const z=zmax*i/200;i?c.lineTo(x(z),y(Hz(z))):c.moveTo(x(z),y(Hz(z)))}c.stroke();c.lineWidth=1};
  ['nf-d','nf-n','nf-w','nf-s','nf-t','nf-c','nf-i'].forEach(i=>$(i).addEventListener('input',calc));new ResizeObserver(calc).observe(cv)}}
+
+/* Smith */
+{const cv=$('sm-cv');if(cv&&typeof NEC!=='undefined'){const SW=NEC.sweep,C=299792458;
+ const cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]};
+ const G=z=>cdiv([z[0]-50,z[1]],[z[0]+50,z[1]]),Zg=g=>{const z=cdiv([1+g[0],g[1]],[1-g[0],-g[1]]);return[50*z[0],50*z[1]]};
+ const thru=(z,f,l,adb)=>{if(l===0&&adb===0)return z;const b=2*Math.PI*f/(0.66*C),g=G(z),ph=-2*b*l,att=Math.pow(10,-2*adb*l/20);return Zg(cmul(g,[att*Math.cos(ph),att*Math.sin(ph)]))};
+ const draw=()=>{const fi=+$('sm-f').value,l=+$('sm-l').value/100,adb=+$('sm-a').value,[c,W,H]=fit(cv),R=Math.min(W,H)/2-14,cx=W/2,cy=H/2,P=g=>[cx+g[0]*R,cy-g[1]*R];
+  c.clearRect(0,0,W,H);c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();c.strokeStyle=col('--line');c.lineWidth=1;
+  for(const r of [0.2,0.5,1,2,5]){c.beginPath();c.arc(cx+r/(1+r)*R,cy,R/(1+r),0,7);c.stroke()}
+  for(const x of [0.2,0.5,1,2,5])for(const sg of [1,-1]){c.beginPath();c.arc(cx+R,cy-sg*R/x,R/x,0,7);c.stroke()}
+  c.beginPath();c.moveTo(cx-R,cy);c.lineTo(cx+R,cy);c.stroke();
+  // VSWR 2 circle
+  c.setLineDash([4,4]);c.strokeStyle=col('--mut');c.beginPath();c.arc(cx,cy,R/3,0,7);c.stroke();c.setLineDash([]);c.restore();
+  c.strokeStyle=col('--mut');c.lineWidth=1.5;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
+  c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';[[0.2,'10'],[0.5,'25'],[1,'50'],[2,'100'],[5,'250']].forEach(([r,t])=>{const x=cx+(r-1)/(r+1)*R;c.fillText(t,x+2,cy-3)});
+  c.fillText('corto',cx-R+2,cy+14);c.textAlign='right';c.fillText('abierto',cx+R-2,cy+14);c.textAlign='left';c.fillText('inductivo',cx-20,cy-R+24);c.fillText('capacitivo',cx-24,cy+R-14);c.fillText('ROE 2',cx+R/3*0.72,cy-R/3*0.72);
+  c.strokeStyle=col('--acc');c.lineWidth=2;c.beginPath();SW.forEach((p,i)=>{const q=P(G(thru([p[1],p[2]],p[0]*1e6,l,adb)));i?c.lineTo(...q):c.moveTo(...q)});c.stroke();
+  const p=SW[fi],z=thru([p[1],p[2]],p[0]*1e6,l,adb),g=G(z),m=Math.hypot(...g),q=P(g);
+  c.fillStyle='#fff';c.strokeStyle=col('--ink');c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke();
+  [['250',0],['700',SW.length-1]].forEach(([t,i])=>{const qq=P(G(thru([SW[i][1],SW[i][2]],SW[i][0]*1e6,l,adb)));c.fillStyle=col('--mut');c.fillText(t+' MHz',qq[0]+6,qq[1])});
+  $('sm-fv').textContent=p[0]+' MHz';$('sm-lv').textContent=fmt(l*100,0)+' cm';$('sm-av').textContent=fmt(adb,2)+' dB/m';
+  $('sm-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('sm-g').textContent=fmt(m,3);$('sm-v').textContent=m>0.999?'∞':fmt((1+m)/(1-m),2);$('sm-rl').textContent=fmt(-20*Math.log10(m),1)+' dB';
+  const z0=[p[1],p[2]],m0=Math.hypot(...G(z0));
+  $('sm-st').textContent=(l===0?'Sin cable: es la Z real de la antena. ':`Con ${fmt(l*100,0)} cm de cable la curva gira y la Z leída cambia, aunque la antena es la misma. `)+(adb>0&&l>0?`La pérdida encoge la curva hacia el centro: la ROE leída (${fmt((1+m)/(1-m),2)}) es mejor que la real de la antena (${fmt((1+m0)/(1-m0),2)}).`:l>0?`Sin pérdida la ROE no cambia (${fmt((1+m)/(1-m),2)}): el punto solo gira alrededor del centro.`:'')};
+ ['sm-f','sm-l','sm-a'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv)}}
+/* DTF */
+{if($('dt-s')){const calc=()=>{const sp=+$('dt-s').value*1e6,vf=+$('dt-v').value,n=+$('dt-n').value,a=+$('dt-a').value/100,L=+$('dt-L').value,rl=+$('dt-r').value;
+ const res=1.5e8*vf/sp,one=a*L;$('dt-res').textContent=res<1?fmt(res*100,1)+' cm':fmt(res,2)+' m';$('dt-max').textContent=fmt((n-1)*res,1)+' m';$('dt-one').textContent=fmt(one,2)+' dB';
+ const m=rl+2*one;$('dt-rl').textContent=fmt(m,1)+' dB (ROE '+fmt((1+10**(-m/20))/(1-10**(-m/20)),2)+' en vez de '+fmt((1+10**(-rl/20))/(1-10**(-rl/20)),2)+')'};
+ ['dt-s','dt-v','dt-n','dt-a','dt-L','dt-r'].forEach(i=>$(i).addEventListener('input',calc));calc()}}
 }</script>"""
