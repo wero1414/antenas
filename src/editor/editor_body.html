@@ -62,7 +62,11 @@
 <div class="grid"><label>Qué cuenta como "funciona"<select id="ed-thr"><option value="-10">S11 menor que −10 dB (ROE 1.9): equipos chicos</option><option value="-14">S11 menor que −14 dB (ROE 1.5): más exigente</option><option value="-6">S11 menor que −6 dB (ROE 3): mínimo usable</option></select></label></div>
 <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>Antena sola</span><strong id="bw-a">—</strong></div><div><span>Con la red del paso 5</span><strong id="bw-m">—</strong></div><div><span>Tu banda necesita</span><strong id="bw-n">—</strong></div><div><span>Q de la antena (f ÷ ancho)</span><strong id="bw-q">—</strong></div></div>
 <p class="steps" id="bw-t"></p>
-<h4 class="step"><i>5</i>Cómo conectarla</h4>
+<h4 class="step"><i>5</i>Cómo construirla y conectarla</h4>
+<div class="verdict" id="bld">—</div>
+<div class="row"><button type="button" id="kc-fp">Descargar footprint de KiCad (.kicad_mod)</button></div>
+<p class="exp">El footprint trae el cobre de la antena en F.Cu con su ancho real, el pad 1 (señal) y el pad 2 (GND), y en Dwgs.User la zona que debe quedar sin cobre en todas las capas. Se abre con KiCad 7 u 8: en el editor de footprints, Archivo → Importar footprint, o cópialo a una carpeta .pretty de tu librería.</p>
+<h4 style="margin:14px 0 4px">Si lleva red de adaptación</h4>
 <div class="conn" id="ed-conn"></div>
 <p class="steps" id="o-m"></p>
 <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>S11 en tu frecuencia con la red</span><strong id="o-ms">—</strong></div><div><span>Rango que cubre con la red</span><strong id="o-mbw">—</strong></div><div><span>Potencia que se pierde en la red</span><strong id="o-ml">—</strong></div><div><span>¿Cubre tu banda?</span><strong id="o-band">—</strong></div></div>
