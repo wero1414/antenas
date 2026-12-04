@@ -54,7 +54,7 @@ const SHAPES={
    return{ws:[{pts}],fd:{wi:0,p:[0,yg+Math.min(up*0.08,0.003)]},need:[side+2*m,P.gndH+up+m],fail:side>P.BW/2-m?`le faltan ${mm(side-(P.BW/2-m))} de ancho`:null}}},
  dual:{name:'Dipolo de dos bandas con travesaños (un solo cable)',gnd:false,dual:true,tune:'L1',rng:[0.2,0.56],
   params:P=>{const lo=C0/Math.min(P.f,P.f2||P.f)/KF(P),hi=C0/Math.max(P.f,P.f2||P.f)/KF(P);return[{k:'L1',label:'Elemento de la banda baja, punta a punta',def:Math.min(0.31*lo,P.BW-2*margin(P)),min:0.005,max:3},{k:'H1',label:'Travesaño en cada punta (banda baja)',def:Math.min(0.115*lo,P.BH-2*margin(P)),min:0,max:1},{k:'L2',label:'Elemento de la banda alta, punta a punta',def:Math.min(0.44*hi,0.85*Math.min(0.31*lo,P.BW-2*margin(P))),min:0.005,max:3},{k:'d',label:'Separación entre los dos elementos',def:Math.max(0.01,Math.min(0.1*hi,0.07,P.BH-2*margin(P)-Math.min(0.115*lo,P.BH-2*margin(P))/2)),min:0.002,max:0.5}]},
-  make(P,v){const m=margin(P),g=Math.max(0.004,Math.min(0.01,v.L2/12)),L1=v.L1,H1=v.H1,L2=v.L2,d=v.d;if(L2>=L1)return{fail:'el elemento de la banda alta tiene que ser más corto que el de la baja'};
+  make(P,v){const m=margin(P),g=Math.max(2*P.tw,0.001,Math.min(0.01,v.L2/12)),L1=v.L1,H1=v.H1,L2=v.L2,d=v.d;if(L2>=L1)return{fail:'el elemento de la banda alta tiene que ser más corto que el de la baja'};
    const bot=Math.min(-H1/2,0),top=Math.max(H1/2,d),y0=-(top+bot)/2,j=Math.min(0.005,d/2);
    const ws=[{pts:[[-L1/2,y0],[-g/2,y0],[0,y0],[g/2,y0],[L1/2,y0]]}];const names=['elemento de la banda baja (la conexión va al centro)'];
    if(H1>0)for(const s of [-1,1]){ws.push({pts:[[s*L1/2,y0-H1/2],[s*L1/2,y0+H1/2]]});names.push(`travesaño ${s<0?'izquierdo':'derecho'} (centrado en la punta)`)}
@@ -101,13 +101,18 @@ function tune(key,P,vals,progress){const S=SHAPES[key],le=lamE(P),f=P.f,k=S.tune
   if(!br)return prev?{...prev,res:false}:null;let [lo,hi]=br;const sl=Math.sign(lo.z[1]);for(let j=0;j<9;j++){const v={...v0,[k]:(lo.v[k]+hi.v[k])/2},r=S.make(P,v);if(!r.ws)break;const z=zAt(P,r.ws,r.fd,f,true);if(!z)break;const e={v,z,r};if(Math.sign(z[1])===sl)lo=e;else hi=e}
   return{...(Math.abs(lo.z[1])<Math.abs(hi.z[1])?lo:hi),res:true}};
  if(S.dual){const fl=Math.min(P.f,P.f2),fh=Math.max(P.f,P.f2);let v={...vals},last=null,ok=[false,false];
-  const zero=(key,fq,a,b)=>{if(!(b>a))return false;const N=14;let prev=null,br=null;for(let i=0;i<=N;i++){const vv={...v,[key]:a+(b-a)*i/N},r=S.make(P,vv);if(!r.ws)continue;const z=zAt(P,r.ws,r.fd,fq,true);if(!z)continue;const e={v:vv,z};
-    if(prev&&Math.sign(prev.z[1])!==Math.sign(z[1])&&Math.abs(prev.z[1]-z[1])<5*Math.max(Math.abs(prev.z[1]),Math.abs(z[1]))){br=[prev,e];break}prev=e}
-   if(!br)return false;let [lo,hi]=br;const sl=Math.sign(lo.z[1]);for(let j=0;j<10;j++){const vv={...v,[key]:(lo.v[key]+hi.v[key])/2},r=S.make(P,vv);if(!r.ws)break;const z=zAt(P,r.ws,r.fd,fq,true);if(!z)break;const e={v:vv,z};if(Math.sign(z[1])===sl)lo=e;else hi=e}
-   v=(Math.abs(lo.z[1])<Math.abs(hi.z[1])?lo:hi).v;return true};
+  const zero=(key,fq,a,b)=>{if(!(b>a))return false;const N=14,pts=[];for(let i=0;i<=N;i++){const vv={...v,[key]:a+(b-a)*i/N},r=S.make(P,vv);if(!r.ws){pts.push(null);continue}const z=zAt(P,r.ws,r.fd,fq,true);pts.push(z?{v:vv,z}:null)}
+   const gam=z=>Math.hypot(z[0]-50,z[1])/Math.hypot(z[0]+50,z[1]);let best=null;
+   for(let i=1;i<pts.length;i++){const p0=pts[i-1],p1=pts[i];if(!p0||!p1||Math.sign(p0.z[1])===Math.sign(p1.z[1]))continue;if(Math.abs(p0.z[1]-p1.z[1])>5*Math.max(Math.abs(p0.z[1]),Math.abs(p1.z[1])))continue;
+    let lo=p0,hi=p1;const sl=Math.sign(lo.z[1]);for(let j=0;j<10;j++){const vv={...v,[key]:(lo.v[key]+hi.v[key])/2},r=S.make(P,vv);if(!r.ws)break;const z=zAt(P,r.ws,r.fd,fq,true);if(!z)break;const e={v:vv,z};if(Math.sign(z[1])===sl)lo=e;else hi=e}
+    const e=Math.abs(lo.z[1])<Math.abs(hi.z[1])?lo:hi;if(!best||gam(e.z)<gam(best.z))best=e}
+   if(!best)return false;v=best.v;return true};
   const lel=C0/fl/KF(P),leh=C0/fh/KF(P);
-  for(let r=0;r<2;r++){if(progress)progress(0.1+0.4*r);ok[0]=zero('L1',fl,Math.max(v.L2*1.05,0.15*lel),Math.min(0.56*lel,P.BW-2*margin(P)));if(progress)progress(0.3+0.4*r);ok[1]=zero('L2',fh,0.3*leh,Math.min(0.56*leh,v.L1*0.97))}
-  const r=S.make(P,v),z=r.ws?zAt(P,r.ws,r.fd,P.f,false):null;return{v,z,r,res:ok[0]&&ok[1]}}
+  const G2=w=>{const r=S.make(P,w);if(!r.ws||fits(P,r))return 9;return[fl,fh].reduce((q,fq)=>{const z=zAt(P,r.ws,r.fd,fq,true);return q+(z?Math.hypot(z[0]-50,z[1])/Math.hypot(z[0]+50,z[1]):1)},0)};
+  const run1=()=>{for(let r=0;r<2;r++){ok[0]=zero('L1',fl,Math.max(v.L2*1.05,0.15*lel),Math.min(0.56*lel,P.BW-2*margin(P)));ok[1]=zero('L2',fh,0.3*leh,Math.min(0.56*leh,v.L1*0.97))}return{v:{...v},ok:[...ok],g:G2(v)}};
+  const v0={...v};let best=run1();if(progress)progress(0.4);
+  if(best.g>0.9){const ds=[0.05,0.15,0.25].map(x=>x*leh).filter(d=>Math.abs(d-v0.d)/v0.d>0.2&&d+v0.H1/2<P.BH-2*margin(P));let n=0;for(const d of ds){v={...v0,d};const c=run1();if(progress)progress(0.4+0.5*(++n)/ds.length);if(c.g<best.g)best=c}}
+  v=best.v;ok=best.ok;const r=S.make(P,v),z=r.ws?zAt(P,r.ws,r.fd,P.f,false):null;return{v,z,r,res:ok[0]&&ok[1]}}
  if(!S.feedSearch)return one(vals);
  // F invertida: barrido en 2D (largo × toma), luego se afinan los dos por turnos
  const big=P.BW*(P.gndH||0)/(le*le)>0.08,[ra,rb]=S.rng,Ls=[],Ss=[0.01,0.02,0.035,0.05,0.07,0.09].map(x=>x*le);for(let i=0;i<=11;i++)Ls.push((ra+(rb-ra)*i/11)*le);

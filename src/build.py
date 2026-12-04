@@ -15,6 +15,7 @@ for key, (anchor, html) in INS.items():
     i = body.find(anchor); assert i >= 0, key
     j = body.find('</p>', i) + 4
     body = body[:j] + html + body[j:]
+body = re.sub(r'(<math[^>]*display="block"[^>]*>.*?</math>)', r'<div class="mx">\1</div>', body, flags=re.S)
 opts = ''.join(f'<option value="{i}">{t}</option>' for i, t in nav)
 caps = sum(1 for i, _ in nav if i != 'inicio')
 hero = f'''<header class="hero"><h1>Curso de antenas: de la corriente alterna al PCB</h1>
@@ -24,7 +25,28 @@ hero = f'''<header class="hero"><h1>Curso de antenas: de la corriente alterna al
 anim = ANIM_JS.replace('__NEC_VDIP__', open('vdip.json').read()).replace('__NEC_REFL__', open('refl.json').read())
 nec = open('necdata.json').read()
 lab2 = '<script>' + open('editor/mom.js').read() + '</script><script>' + open('sistema/model.js').read() + '</script>' + LAB2_JS.replace('__IFA2__', open('ifa2.json').read())
-out = HEAD + TOP + LAB + ANIM_CSS + hero + '<main>' + body + '</main>' + f'<script>const NEC={nec};</script>' + JS + anim + lab2 + '<script>' + open('sistema/chain.js').read() + '</script></body></html>'
+toc = '<aside class="toc" aria-label="Capítulos"><b>Capítulos</b>' + ''.join(f'<a href="#{i}">{t}</a>' for i, t in nav) + '</aside>'
+wide = '''<style>
+@media (min-width:1200px){
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1500px;margin:0 auto;padding:0 32px}
+.wrap>main{max-width:none;margin:0;padding:8px 0 64px}
+.wrap>main>*:not(.lab):not(.sim):not(.tw):not(table):not(figure):not(svg){max-width:820px}
+.wrap>main .lab{max-width:1180px}
+nav.bar{display:none}
+.toc{display:flex!important;flex-direction:column;gap:2px;position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto;padding:18px 0;font-size:14px;line-height:1.35}
+.toc b{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px 10px}
+.toc a{color:var(--ink);text-decoration:none;padding:5px 10px;border-radius:8px;border-left:3px solid transparent}
+.toc a:hover{background:var(--pan)}.toc a.on{border-left-color:var(--acc);background:var(--pan);font-weight:600}
+}
+.toc{display:none}
+main table{display:block;overflow-x:auto;max-width:100%}
+main .mx{max-width:100%;overflow-x:auto;overflow-y:hidden}
+canvas{max-width:100%}
+</style>'''
+tocjs = '''<script>{const L=[...document.querySelectorAll('.toc a')],H=L.map(a=>document.getElementById(a.getAttribute('href').slice(1)));let t=0;
+const upd=()=>{let k=0;H.forEach((h,i)=>{if(h&&h.getBoundingClientRect().top<120)k=i});L.forEach((a,i)=>a.classList.toggle('on',i===k));const a=L[k];if(a){const tc=a.parentElement,r=a.offsetTop-tc.scrollTop;if(r<0||r>tc.clientHeight-30)tc.scrollTop=a.offsetTop-tc.clientHeight/3}};
+addEventListener('scroll',()=>{if(!t)t=requestAnimationFrame(()=>{t=0;upd()})},{passive:true});upd()}</script>'''
+out = HEAD + TOP + LAB + ANIM_CSS + wide + hero + '<div class="wrap">' + toc + '<main>' + body + '</main></div>' + f'<script>const NEC={nec};</script>' + JS + anim + lab2 + '<script>' + open('sistema/chain.js').read() + '</script>' + tocjs + '</body></html>'
 os.makedirs('../docs', exist_ok=True)
 open('../docs/index.html', 'w', encoding='utf-8').write(out)
 print('docs/index.html', len(out), 'bytes')

@@ -135,7 +135,7 @@ function conn(elems){const comp=(x,y,c,vert)=>c.k==='L'?(vert?`<path d="M${x} ${
    else{path+=`M${lastX} ${yA}H${x}`;lastX=x;g+=`<path d="M${x} ${yA}V${yA+7}M${x} ${yB}V${yB-7}" stroke="#121826" stroke-width="2"/><circle cx="${x}" cy="${yA}" r="3"/><circle cx="${x}" cy="${yB}" r="3"/><g transform="translate(${x} ${(yA+yB)/2}) scale(0.9) translate(${-x} ${-(yA+yB)/2})">${comp(x,(yA+yB)/2,e,true)}</g>`+txt(x,yB+30+(elems.length>2&&i%2?14:0),(e.k==='L'?'L ':'C ')+fv(e),'middle',12,700)}});
   path+=`M${lastX} ${yA}H400`;g+=`<path d="${path}" stroke="#121826" stroke-width="2" fill="none"/>`}
  g+=`<path d="M400 ${yA}L430 ${yA}L430 40H510M400 ${yB}L430 ${yB}L430 160H510" stroke="#c98a3a" stroke-width="5" fill="none"/>`+txt(505,32,'mitad A de la antena','end',12)+txt(505,182,'mitad B de la antena','end',12)+'</svg>';$('ed-conn').innerHTML=g}
-const BANDS={'315':[314,316],'433.92':[433.05,434.79],'868':[863,870],'915':[902,928],'2450':[2400,2483.5]};
+const BANDS={'315':[314,316],'433.92':[433.05,434.79],'868':[863,870],'915':[902,928],'2450':[2400,2483.5],'5200':[5150,5350],'5800':[5725,5875]};
 
 
 [].forEach(b=>b.onclick=()=>{$('ed-f2').value=b.dataset.f;const bb=BANDS[b.dataset.f];if(bb){$('ed-b3').value=bb[0];$('ed-b4').value=bb[1]};document.querySelectorAll('#ed-pre2 button').forEach(x=>x.classList.toggle('on',x===b));VALS={};params();fromParams();autoTune()});
@@ -257,6 +257,12 @@ function dualPanel(D,er){const el=$('dual-out');if(!DUAL()||!res.fd){el.innerHTM
   return`<div style="margin-top:8px"><b style="display:inline;font-size:17px">${fmt(fq/1e6,2)} MHz</b><br>Antena sola: ${zt}, S11 ${fmt(s11(za),1)} dB<br>Con la red: <b style="display:inline;font-size:inherit">S11 ${fmt(sm,1)} dB</b>, cubre ${cv}; se pierde en la red el ${fmt((1-m.eta)*100,0)} %</div>`}).join('');
  el.innerHTML=`<b>Las dos bandas</b>${rows}<span class="exp" style="display:block;margin-top:8px">La ganancia, el patrón y los demás números de arriba son en ${fmt(F0()/1e6,2)} MHz (la frecuencia del paso 1). Cambia esa frecuencia por la otra para verlos en la otra banda.</span>`}
 function verdict(z,f,gm,dir,er,eta,ok,r1){const el=$('ed-ver'),s=s11(z),tot=er*eta;let cls,t,d;const nf=$('shp-fit').textContent.replace('⚠ ','');if(nf&&!handEdited){el.className='verdict bad';el.innerHTML=`<b>No cabe en el espacio que pusiste.</b>Para ${fmt(f/1e6,2)} MHz esta forma ${nf}. Agranda el espacio en el paso 1 o elige una forma doblada o en meandro, que caben en menos.`;return}
+ if(DUAL()&&res.fd){const bands=[[+$('ed-b1').value*1e6,+$('ed-b2').value*1e6],[+$('ed-b3').value*1e6,+$('ed-b4').value*1e6]],bf=fq=>bands.find(b=>fq>=b[0]-2e6&&fq<=b[1]+2e6)||[fq,fq];
+  const st=res.fd.map((fq,i)=>{const m=net(res.elems,fq,res.zd[i]),r=range(res.msw,-10,fq),b=bf(fq);return{fq,s:s11(m.z),r,b,cov:r&&r[0]<=b[0]&&r[1]>=b[1]}});
+  const all=st.every(q=>q.cov),both=st.every(q=>q.s<-10);cls=all&&tot>0.6?'ok':both?'mid':'bad';
+  t=all?`Sí, en las dos bandas${res.elems.length?`, con ${res.elems.length} piezas entre el coaxial y la antena`:''}.`:both?'Funciona en las dos frecuencias, pero no cubre completa alguna de las bandas:':'No llega a adaptar las dos bandas.';
+  d=(all?'':st.filter(q=>!q.cov).map(q=>q.r?` en ${fmt(q.fq/1e6,2)} MHz cubre ${fmt(q.r[0]/1e6,1)}–${fmt(q.r[1]/1e6,1)} y tu banda es ${fmt(q.b[0]/1e6,1)}–${fmt(q.b[1]/1e6,1)}.`:` en ${fmt(q.fq/1e6,2)} MHz no baja de −10 dB.`).join('')+' Para ensanchar: pista más ancha o más espacio.')+` Sale como onda alrededor de ${fmt(tot*100,0)} % en ${fmt(f/1e6,2)} MHz.`;
+  el.className='verdict '+cls;el.innerHTML=`<b>${t}</b>${d}`;return}
  if(s<-10){cls=ok?'ok':'mid';t=ok?'Sí: se conecta directo al coaxial de 50 Ω y cubre tu banda.':'Se conecta directo, pero no cubre toda tu banda.'}
  else if(tot>0.6&&ok){cls='ok';t=DUAL()?'Sí, en las dos bandas, con 4 componentes entre el coaxial y la antena (paso 5).':'Sí, con dos componentes entre el coaxial y la antena (paso 5).'}
  else if(tot>0.6){cls='mid';t=DUAL()?'Con la red funciona en las dos frecuencias, pero no cubre completas las dos bandas: son muy angostas.':'Con la red funciona en tu frecuencia, pero no cubre toda la banda: es muy angosta.'}
@@ -297,9 +303,19 @@ $('ed-sug').onclick=autoTune;
 ['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('change',()=>{wires.forEach(w=>w.pts=w.pts.map(clampB));if(feed)feed.p=clampB(feed.p);resize();schedule()}));
 ['ed-f','ed-f2','ed-b3','ed-b4','ed-w','ed-h','ed-r','ed-cu','ed-mat','ed-eps','ed-b1','ed-b2','ed-g','ed-gh'].forEach(i=>$(i).addEventListener('change',()=>{if(!handEdited)fromParams();$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';$('ed-epsl').style.display=$('ed-mat').value==='custom'?'':'none';hint();res=null;draw();schedule()}));
 function pickShape(){const le=299792458/F0()/Math.sqrt(EPS()),m=Math.max(0.001,TW()),w=BW()-2*m,h=BH()-2*m;if(w>=0.5*le)return'dip';if(w+2*h>=0.56*le)return'dipdob';return'dipmea'}
-function go(){if(!DUAL())SHP=pickShape();VALS={};handEdited=false;gallery();dualUI();params();fromParams();autoTune()}
-document.querySelectorAll('#ed-pre button').forEach(b=>b.onclick=()=>{const d=b.dataset.f;if(d==='dual'){$('ed-f').value='433.92';$('ed-f2').value='315';$('ed-b1').value=433.05;$('ed-b2').value=434.79;$('ed-b3').value=314;$('ed-b4').value=316;SHP='dual'}else{$('ed-f').value=d;const bb=BANDS[d];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]}if(DUAL())SHP='dip'}document.querySelectorAll('#ed-pre button').forEach(x=>x.classList.toggle('on',x===b));hint();go()});
-document.querySelectorAll('#sm-how button').forEach(b=>b.onclick=()=>{const pcb=b.dataset.h==='pcb';$('ed-cu').value=pcb?'35':'wire';$('ed-mat').value=pcb?'fr4':'air';$('ed-w').value=pcb?'3':'2';document.querySelectorAll('#sm-how button').forEach(x=>x.classList.toggle('on',x===b));go()});
+let NB=1;const bandOf=f=>{const bb=BANDS[String(+f)];return bb?bb.slice():[+(f*0.998).toFixed(2),+(f*1.002).toFixed(2)]};
+function go(){const f1=+$('sm-f1').value,f2=+$('sm-f2').value;let msg='';
+ {const fm=Math.max(f1,NB===2&&f2>0?f2:0),pcb=$('ed-cu').value!=='wire',le=299792.458/fm/(pcb?Math.sqrt(1.6):1);$('ed-w').value=(pcb?Math.min(3,Math.max(0.5,le/50)):Math.min(2,Math.max(0.8,le/60))).toFixed(1)}
+ if(!(f1>0)){$('sm-fn').textContent='Escribe la frecuencia.';return}
+ if(NB===2&&f2>0&&Math.abs(f2-f1)>1e-6){const lo=Math.min(f1,f2),hi=Math.max(f1,f2),bl=bandOf(lo),bh=bandOf(hi);
+  if(hi/lo<1.3){const fc=Math.sqrt(bl[0]*bh[1]);$('ed-f').value=fc.toFixed(2);$('ed-b1').value=bl[0];$('ed-b2').value=bh[1];SHP=pickShape();msg=`${fmt(lo,2)} y ${fmt(hi,2)} MHz están a menos de 30 % una de otra: no se hace una antena de dos bandas, sino una sola antena centrada en ${fmt(fc,1)} MHz que tiene que cubrir de ${fmt(bl[0],2)} a ${fmt(bh[1],2)} MHz. Abajo dice si le alcanza el ancho de banda.`}
+  else{$('ed-f').value=f1;$('ed-f2').value=f2;const b1=bandOf(f1),b2=bandOf(f2);$('ed-b1').value=b1[0];$('ed-b2').value=b1[1];$('ed-b3').value=b2[0];$('ed-b4').value=b2[1];SHP='dual';msg=`Dos elementos en el mismo punto de conexión: el largo, con travesaños en las puntas, para ${fmt(lo,2)} MHz y el corto para ${fmt(hi,2)} MHz, más una red de 4 piezas que adapta las dos bandas.`}}
+ else{$('ed-f').value=f1;const b=bandOf(f1);$('ed-b1').value=b[0];$('ed-b2').value=b[1];SHP=pickShape()}
+ if(SHP!=='dual'&&GEO.SHAPES[SHP].dual)SHP='dip';$('sm-fn').textContent=msg;VALS={};handEdited=false;hint();gallery();dualUI();params();fromParams();autoTune()}
+document.querySelectorAll('#sm-nb button').forEach(b=>b.onclick=()=>{NB=+b.dataset.n;$('sm-2').style.display=NB===2?'':'none';document.querySelectorAll('#sm-nb button').forEach(x=>x.classList.toggle('on',x===b));go()});
+document.querySelectorAll('.sm-pre').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{$(r.dataset.t).value=b.dataset.f;r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));go()}));
+['sm-f1','sm-f2'].forEach(i=>$(i).addEventListener('change',go));
+document.querySelectorAll('#sm-how button').forEach(b=>b.onclick=()=>{const pcb=b.dataset.h==='pcb';$('ed-cu').value=pcb?'35':'wire';$('ed-mat').value=pcb?'fr4':'air';document.querySelectorAll('#sm-how button').forEach(x=>x.classList.toggle('on',x===b));go()});
 $('sm-go').onclick=()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';go();$('ed-st').scrollIntoView({behavior:'smooth',block:'start'})};
 $('ed-f').addEventListener('change',()=>{const v=String(+$('ed-f').value),bb=BANDS[v];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]}else{$('ed-b1').value=(+v*0.998).toFixed(2);$('ed-b2').value=(+v*1.002).toFixed(2)}});
 
