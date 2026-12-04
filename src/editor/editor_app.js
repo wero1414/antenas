@@ -139,23 +139,27 @@ function run(){const my=++job;if(!wires.length){$('ed-st').textContent='Pulsa «
  step()}
 function quick(){if(!feed)return;const d=discretize(wires,feed,F0());if(d.fu==null)return;const z=zin(solveAt(d.model,d.fu,F0(),H_()),d.fu);
  $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB'}
-const range=(pts,th)=>{let lo=null,hi=null;pts.forEach(p=>{if(p[1]<th){if(lo==null)lo=p[0];hi=p[0]}});return lo==null?null:[lo,hi]};
+const range=(pts,th,fc)=>{ // contiguous region around fc (or best point) below th, edges interpolated
+ if(!pts.length)return null;let k=0;if(fc){let bd=1e99;pts.forEach((p,i)=>{if(p[1]<th&&Math.abs(p[0]-fc)<bd){bd=Math.abs(p[0]-fc);k=i}})}else pts.forEach((p,i)=>{if(p[1]<pts[k][1])k=i});
+ if(!(pts[k][1]<th))return null;let a=k,b=k;while(a>0&&pts[a-1][1]<th)a--;while(b<pts.length-1&&pts[b+1][1]<th)b++;
+ const ip=(i,j)=>pts[i][0]+(pts[j][0]-pts[i][0])*(th-pts[i][1])/(pts[j][1]-pts[i][1]);
+ return[a>0?ip(a-1,a):pts[a][0],b<pts.length-1?ip(b,b+1):pts[b][0],a===0,b===pts.length-1]};
 function show(ms,N){const {sw,z,D,h,f0,er}=res,b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6;
  $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB';
  let fr=null;for(let i=1;i<sw.length;i++){const a=sw[i-1],b=sw[i];if(a[1][1]<0&&b[1][1]>=0){fr=a[0]+(b[0]-a[0])*(-a[1][1])/(b[1][1]-a[1][1]);break}}
  $('o-fr').textContent=fr?fmt(fr/1e6,1)+' MHz':'fuera de '+fmt(sw[0][0]/1e6,0)+'–'+fmt(sw.at(-1)[0]/1e6,0)+' MHz';
- const r0=range(sw.map(p=>[p[0],s11(p[1])]),-10);$('o-bw').textContent=r0?fmt(r0[0]/1e6,1)+'–'+fmt(r0[1]/1e6,1)+' MHz':'no baja de −10 dB sin red';
+ const r0=range(sw.map(p=>[p[0],s11(p[1])]),-10,f0);$('o-bw').textContent=r0?fmt(r0[0]/1e6,1)+'–'+fmt(r0[1]/1e6,1)+' MHz':'no baja de −10 dB sin red';
  let gm=-1e9,bt=0,bp=0;const tm=h==null?180:90;for(let a=0;a<=tm;a+=3)for(let b=0;b<360;b+=6){const g=D(a*Math.PI/180,b*Math.PI/180);if(g>gm){gm=g;bt=a;bp=b}}
  const dir=bt<=15?(h==null?'hacia el frente y hacia atrás por igual':'hacia el frente'):bt>=165?'atrás':`a ${bt}° del frente, hacia ${['la derecha','arriba','la izquierda','abajo'][Math.round(bp/90)%4]} de la tarjeta`;
  $('o-gl').textContent='Ganancia máxima ('+dir+')';$('o-g').textContent=fmt(gm+10*Math.log10(Math.max(er,1e-6)),2)+' dBi';$('o-eff').textContent=fmt(er*100,1)+' %';
  const elems=design(z,f0);res.elems=elems;const m0=net(elems,f0,z),sm=s11(m0.z),gr=gm+10*Math.log10(Math.max(er,1e-6))+10*Math.log10(m0.eta)+10*Math.log10(1-10**(sm/10));res.gr=gr;
  $('o-gr').textContent=fmt(gr,2)+' dBi';
- const msw=sw.map(p=>[p[0],s11(net(elems,p[0],p[1]).z)]);res.msw=msw;const r1=range(msw,-10);
+ const msw=sw.map(p=>[p[0],s11(net(elems,p[0],p[1]).z)]);res.msw=msw;const r1=range(msw,-10,f0);
  $('o-ms').textContent=fmt(sm,1)+' dB';$('o-mbw').textContent=r1?fmt(r1[0]/1e6,1)+'–'+fmt(r1[1]/1e6,1)+' MHz ('+fmt((r1[1]-r1[0])/1e6,1)+' MHz)':'no llega a −10 dB';$('o-ml').textContent=fmt((1-m0.eta)*100,1)+' %';
  const inb=msw.filter(p=>p[0]>=b1-1&&p[0]<=b2+1),ok=inb.length&&inb.every(p=>p[1]<-10),worst=inb.length?Math.max(...inb.map(p=>p[1])):NaN;
  $('o-band').textContent=!inb.length?'—':ok?`sí (peor: ${fmt(worst,1)} dB)`:`no (peor: ${fmt(worst,1)} dB)`;
  const arms=dims(),Lf=arms[feed?feed.wi:0]*1000,ftr=(fr||f0);$('o-trim').textContent=`≈ ${fmt(ftr/1e6*2/Lf,2)} MHz`;
- res.fr=fr;res.Lf=Lf;tuneCfg();tune();$('o-m').textContent=lmatchText(elems,z);conn(elems);verdict(z,f0,gm,dir,er,m0.eta,ok,r1);link();
+ res.fr=fr;res.Lf=Lf;tuneCfg();tune();bwPanel();$('o-m').textContent=lmatchText(elems,z);conn(elems);verdict(z,f0,gm,dir,er,m0.eta,ok,r1);link();
  $('ed-st').textContent=(note?note+' ':'')+`(${N} segmentos, ${F_len()} frecuencias, ${fmt(ms/1000,1)} s)`;
  draw();plotS11();plotSmith();plotPat()}
 const F_len=()=>res?res.sw.length:0;
@@ -213,6 +217,19 @@ function tune(){if(!res)return;const f0=res.f0/1e6,fm=+$('tu-f').value,rl=+$('tu
  out.className='verdict'+(h?'':'');out.innerHTML=h||'Escribe lo que mides arriba.'}
 ['tu-f','tu-rl','tu-r','tu-x'].forEach(i=>$(i).addEventListener('input',tune));
 $('tu-k').onclick=()=>{if(!res||!(+$('tu-f').value>0))return;const frs=res.fr?res.fr/1e6:res.f0/1e6,k=(+$('ed-k').value||0),nk=((1+k/100)*(frs/+$('tu-f').value)-1)*100;$('ed-k').value=fmt(nk,1).replace(',','.');$('tu-f').value='';$('tu-rl').value='';$('ed-sug').click()};
+
+
+function bwPanel(){if(!res)return;const th=+$('ed-thr').value,f0=res.f0,b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6;
+ const a=range(res.sw.map(p=>[p[0],s11(p[1])]),th,f0),m=range(res.msw,th,f0),need=b2-b1;
+ const show=(r)=>!r?'no llega':`${fmt((r[1]-r[0])/1e6,(r[1]-r[0])<1e7?2:1)} MHz${r[2]||r[3]?' o más':''} (${fmt(100*(r[1]-r[0])/f0,1)} %) · ${fmt(r[0]/1e6,1)}–${fmt(r[1]/1e6,1)}`;
+ $('bw-a').textContent=show(a);$('bw-m').textContent=res.elems.length?show(m):'igual: no lleva red';$('bw-n').textContent=need>0?fmt(need/1e6,2)+' MHz ('+fmt(100*need/f0,2)+' %)':'—';
+ const best=res.elems.length?m:a,Q=best?f0/(best[1]-best[0]):null;$('bw-q').textContent=Q?fmt(Q,0):'—';
+ let t=`El ancho de banda es el rango de frecuencias donde rebota poco. Depende del Q de la antena (capítulo 4): una antena chica, pegada a metal o de pista angosta guarda mucha energía cerca y tiene Q alto, o sea banda angosta. `;
+ if(best&&need>0){const ok=best[0]<=b1&&best[1]>=b2;t+=ok?`Cubre tu banda con ${fmt(((best[1]-best[0])-need)/1e6,2)} MHz de sobra. Ese margen es el que absorbe la desintonía de la caja, la mano o el FR-4: si es menor que unos porcentajes de la frecuencia, ajústala midiendo (paso 6).`:`No cubre tu banda.`}
+ else if(!best)t+='No baja del umbral en ningún punto.';
+ if(!best||(best&&need>0&&!(best[0]<=b1&&best[1]>=b2))||(Q&&Q>100))t+=' Para ensanchar: pista o alambre más ancho (grueso en «Conductor y material», paso 1), alejarla del metal, darle más espacio para que no se doble o haga meandro, o cambiar a una forma de banda ancha (dipolo grueso, bowtie). La red L no ensancha: solo adapta en una frecuencia, y con Q alto la banda adaptada queda más angosta.';
+ $('bw-t').textContent=t}
+$('ed-thr').addEventListener('change',bwPanel);
 
 /* ---------- plots ---------- */
 const sc11=$('ed-s11'),q1=sc11.getContext('2d'),pc=$('ed-pat'),q2=pc.getContext('2d'),smc=$('ed-sm'),q3=smc.getContext('2d');

@@ -52,13 +52,17 @@
 <div><span>Recorte: 1 mm menos en cada punta sube</span><strong id="o-trim">—</strong></div></div>
 <p class="exp">S11: −10 dB = rebota el 10 % de la potencia; −20 dB = el 1 %. Menor (más negativo) es mejor. Ganancia en dBi: 2.15 es la de un dipolo solo; más de eso significa que concentra la potencia hacia un lado.</p>
 
-<h4 class="step"><i>4</i>Cómo conectarla</h4>
+<h4 class="step"><i>4</i>Ancho de banda</h4>
+<div class="grid"><label>Qué cuenta como "funciona"<select id="ed-thr"><option value="-10">S11 menor que −10 dB (ROE 1.9): equipos chicos</option><option value="-14">S11 menor que −14 dB (ROE 1.5): más exigente</option><option value="-6">S11 menor que −6 dB (ROE 3): mínimo usable</option></select></label></div>
+<div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>Antena sola</span><strong id="bw-a">—</strong></div><div><span>Con la red del paso 5</span><strong id="bw-m">—</strong></div><div><span>Tu banda necesita</span><strong id="bw-n">—</strong></div><div><span>Q de la antena (f ÷ ancho)</span><strong id="bw-q">—</strong></div></div>
+<p class="steps" id="bw-t"></p>
+<h4 class="step"><i>5</i>Cómo conectarla</h4>
 <div class="conn" id="ed-conn"></div>
 <p class="steps" id="o-m"></p>
 <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>S11 en tu frecuencia con la red</span><strong id="o-ms">—</strong></div><div><span>Rango que cubre con la red</span><strong id="o-mbw">—</strong></div><div><span>Potencia que se pierde en la red</span><strong id="o-ml">—</strong></div><div><span>¿Cubre tu banda?</span><strong id="o-band">—</strong></div></div>
 <p class="exp">Con valores comerciales (serie E24) y pérdidas típicas: bobinas Q = 40, capacitores Q = 200 [valores típicos, sin verificar; revisa la hoja de datos de las piezas que uses].</p>
 
-<h4 class="step"><i>7</i>Ajuste fino con el analizador (JDSU, NanoVNA)</h4>
+<h4 class="step"><i>6</i>Ajuste fino con el analizador (JDSU, NanoVNA)</h4>
 <div class="verdict" id="tu-cfg">Calcula una antena primero.</div>
 <p class="exp">Pon aquí lo que mides y te digo qué cortar, qué agregar o qué pieza cambiar.</p>
 <div class="grid">
@@ -72,22 +76,22 @@
 <details><summary>Trucos para mover la frecuencia sin rehacer la antena</summary><ul class="steps">
 <li><b>Bajar la frecuencia</b> (la antena está corta): suelda un tramo de alambre en cada punta; o pon una gota grande de estaño en cada punta, que agrega un poco de capacidad (mueve poco, solo para ajustes finos); o dobla las puntas hacia la tierra o el metal (más acoplamiento, baja la f y también la R).</li>
 <li><b>Subir la frecuencia</b> (la antena está larga): corta la pista con cúter, 1 mm por punta a la vez, y mide después de cada corte; en un meandro puedes puentear con estaño una vuelta del zigzag, que la acorta de golpe.</li>
-<li><b>La frecuencia está bien pero el mínimo no baja</b>: no es el largo, es la impedancia. Mide R y X en tu frecuencia y cambia la red (paso 4); en una F invertida, mueve la toma: más lejos del corto sube la R.</li>
+<li><b>La frecuencia está bien pero el mínimo no baja</b>: no es el largo, es la impedancia. Mide R y X en tu frecuencia y cambia la red (paso 5); en una F invertida, mueve la toma: más lejos del corto sube la R.</li>
 <li>Todo esto es cualitativo: cuánto mueve una gota de estaño o un doblez depende de la geometría. Mide después de cada cambio.</li></ul></details>
 
-<h4 class="step"><i>8</i>¿Hasta dónde llega?</h4>
+<h4 class="step"><i>7</i>¿Hasta dónde llega?</h4>
 <div class="grid"><label>Potencia del transmisor (dBm)<input id="lb-tx" type="number" value="10" step="1"></label><label>Sensibilidad del receptor (dBm, de su hoja de datos)<input id="lb-rx" type="number" value="-110" step="1"></label><label>Ganancia de la antena del otro lado (dBi)<input id="lb-g" type="number" value="2" step="0.5"></label><label>Margen para paredes, cuerpos y desvanecimiento (dB)<input id="lb-m" type="number" value="20" step="1"></label></div>
 <div class="out"><div><span>Alcance en espacio libre, con margen</span><strong id="lb-d">—</strong></div><div><span>Sin margen (línea de vista perfecta)</span><strong id="lb-d0">—</strong></div></div>
 <p class="exp">Friis (capítulo 14) con la ganancia real de esta antena en su mejor dirección. En la práctica, el suelo, paredes y la zona de Fresnel recortan mucho; el margen es para eso.</p>
 
-<h4 class="step"><i>5</i>Modifícala y mira qué pasa</h4>
+<h4 class="step"><i>8</i>Modifícala y mira qué pasa</h4>
 <div class="row" id="ed-mode"><button type="button" data-m="move" class="on">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover conexión</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
 <p class="steps" id="ed-hint"></p>
 <p class="steps" id="ed-st"></p>
 
 <details open><summary>Gráficas: S11, carta de Smith y patrón</summary>
 <canvas id="ed-s11" style="height:200px;margin-top:8px"></canvas>
-<p class="legend"><b style="background:var(--mut)"></b>antena sola<b style="background:var(--acc)"></b>con la red del paso 4<b style="background:var(--line)"></b>tu banda</p>
+<p class="legend"><b style="background:var(--mut)"></b>antena sola<b style="background:var(--acc)"></b>con la red del paso 5<b style="background:var(--line)"></b>tu banda</p>
 <canvas id="ed-sm" style="height:auto;aspect-ratio:1/1;margin-top:8px"></canvas>
 <p class="exp">Carta de Smith del barrido: gris la antena sola, magenta con la red. El punto blanco es tu frecuencia.</p>
 <canvas id="ed-pat" style="height:300px;margin-top:8px"></canvas>
