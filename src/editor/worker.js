@@ -2,7 +2,7 @@
 const MOMw=self.MOM||MOM,GEOw=self.GEO||GEO;
 onmessage=e=>{const m=e.data;try{
  if(m.cmd==='tune'){const r=GEOw.tune(m.key,m.P,m.vals,p=>postMessage({id:m.id,progress:p}));postMessage({id:m.id,vals:r?r.v:null,res:r?r.res:false,z:r?r.z:null});return}
- if(m.cmd==='sweep'){const d=GEOw.discretize(m.P,m.ws,m.fd,m.f0*1.3,false);if(d.fu==null){postMessage({id:m.id,error:'La conexión tiene que quedar sobre un trazo (no en una punta).'});return}
+ if(m.cmd==='sweep'){const d=GEOw.discretize(m.P,m.ws,m.fd,Math.max(m.f0*1.3,...m.freqs),false);if(d.fu==null){postMessage({id:m.id,error:'La conexión tiene que quedar sobre un trazo (no en una punta).'});return}
   const N=d.model.U.length;if(N>700){postMessage({id:m.id,error:`Demasiados segmentos (${N}). Usa menos trazo o una frecuencia más baja.`});return}
   const k=GEOw.KF(m.P),sw=[];let last=0;
   m.freqs.forEach((f,i)=>{const sol=MOMw.solve(d.model,f*k,[{u:d.fu,V:1}],m.P.h,GEOw.Rp(m.P,f));sw.push([f,GEOw.zFrom(m.P,sol,d.fu)]);const t=Date.now();if(t-last>150){last=t;postMessage({id:m.id,progress:i/m.freqs.length,N})}});

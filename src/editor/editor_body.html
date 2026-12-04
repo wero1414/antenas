@@ -17,14 +17,18 @@
 
 <h4 class="step"><i>1</i>Qué necesitas</h4>
 <div class="row" id="ed-pre"><button type="button" data-f="315">315 MHz</button><button type="button" data-f="433.92" class="on">433.92 MHz</button><button type="button" data-f="868">868 MHz</button><button type="button" data-f="915">915 MHz</button><button type="button" data-f="2450">2.45 GHz</button></div>
+<div class="row" id="ed-pre2" style="display:none;margin-top:6px"><span class="exp" style="align-self:center">Segunda banda:</span><button type="button" data-f="315" class="on">315 MHz</button><button type="button" data-f="433.92">433.92 MHz</button><button type="button" data-f="868">868 MHz</button><button type="button" data-f="915">915 MHz</button><button type="button" data-f="2450">2.45 GHz</button></div>
 <div class="grid" style="margin-top:8px">
 <label>Frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="30" max="6000"></label>
 <label>Espacio que tienes: ancho (cm)<input id="ed-bw" type="number" value="20" step="0.5" min="1" max="300"></label>
 <label>Espacio que tienes: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label>
 <label>¿Hay metal detrás de la antena?<select id="ed-r"><option value="0">No</option><option value="1">Sí</option></select></label>
 <label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
+<label id="ed-f2l" style="display:none">Segunda frecuencia (MHz)<input id="ed-f2" type="number" value="315" step="any" min="30" max="6000"></label>
 <label>Banda que debe cubrir: desde (MHz)<input id="ed-b1" type="number" value="433.05" step="any"></label>
 <label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
+<label id="ed-b3l" style="display:none">Segunda banda: desde (MHz)<input id="ed-b3" type="number" value="314" step="any"></label>
+<label id="ed-b4l" style="display:none">hasta (MHz)<input id="ed-b4" type="number" value="316" step="any"></label>
 <label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
 <label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
 <label>Material alrededor<select id="ed-mat"><option value="air">Aire (alambre suelto)</option><option value="fr4">PCB FR-4 de 1.6 mm (εeff ≈ 1.6)</option><option value="custom">Calibrado por mí (εeff)</option></select></label>
@@ -57,6 +61,7 @@
 <div><span>Eficiencia de radiación (cobre)</span><strong id="o-eff">—</strong></div>
 <div><span>Ganancia real con la red y el rebote</span><strong id="o-gr">—</strong></div>
 <div><span>Recorte: 1 mm menos en cada punta sube</span><strong id="o-trim">—</strong></div></div>
+<div class="verdict" id="dual-out" style="display:none"></div>
 <p class="exp">S11: −10 dB = rebota el 10 % de la potencia; −20 dB = el 1 %. Menor (más negativo) es mejor. Ganancia en dBi: 2.15 es la de un dipolo solo; más de eso significa que concentra la potencia hacia un lado.</p>
 
 <h4 class="step"><i>4</i>Ancho de banda</h4>
@@ -79,8 +84,10 @@
 <div class="grid">
 <label>Frecuencia donde está el mínimo medido (MHz)<input id="tu-f" type="number" step="any" placeholder="ej. 425.3"></label>
 <label>Pérdida de retorno en ese mínimo (dB, positivo)<input id="tu-rl" type="number" step="0.1" placeholder="ej. 18"></label>
-<label>Opcional: R medida en tu frecuencia (Ω), con la antena sin red<input id="tu-r" type="number" step="0.1"></label>
-<label>Opcional: X medida en tu frecuencia (Ω)<input id="tu-x" type="number" step="0.1"></label>
+<label><span id="tu-rl1">Opcional: R medida en tu frecuencia (Ω), con la antena sin red</span><input id="tu-r" type="number" step="0.1"></label>
+<label><span id="tu-xl1">Opcional: X medida en tu frecuencia (Ω)</span><input id="tu-x" type="number" step="0.1"></label>
+<label id="tu-r2l" style="display:none">R medida en la banda alta (Ω)<input id="tu-r2" type="number" step="0.1"></label>
+<label id="tu-x2l" style="display:none">X medida en la banda alta (Ω)<input id="tu-x2" type="number" step="0.1"></label>
 </div>
 <div class="verdict" id="tu-out" style="margin-top:10px">—</div>
 <div class="row"><button type="button" id="tu-k">Guardar como calibración del material (εeff) y recalcular</button></div>
