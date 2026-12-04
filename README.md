@@ -14,7 +14,8 @@ Curso en español, interactivo y pensado para leerse en el teléfono. Va desde c
 | `src/build.py` | Arma `docs/index.html` |
 | `sim/` | Scripts de NEC2 (necpp) que generan los JSON |
 | `tools/match_dual.py` | Optimizador de red de adaptación de 4 elementos para dos bandas |
-| `docs/` | Sitio publicado con GitHub Pages |
+| `src/editor/` | Editor de antenas: solver de momentos (`mom.js`) e interfaz |
+| `docs/` | Sitio publicado con GitHub Pages (`index.html` curso, `editor.html` editor) |
 
 ## Reconstruir
 
@@ -28,7 +29,7 @@ python3 src/build.py
 
 - Referencia bibliográfica para cada afirmación que no sea un cálculo o una simulación del propio curso.
 - Verificar o quitar los valores marcados `[sin verificar]`.
-- Editor de antenas en PCB con reflector y simulación en el navegador.
+- Editor: uniones entre trazos (formas en T), efecto del FR-4, placa reflectora finita.
 
 ## Licencia
 

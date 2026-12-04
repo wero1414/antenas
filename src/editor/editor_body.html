@@ -1,0 +1,36 @@
+<header class="hero"><h1>Editor de antenas en PCB</h1>
+<p>Dibuja trazos de cobre con el dedo o el mouse, pon el punto de alimentación y, si quieres, una placa reflectora detrás. El navegador resuelve las corrientes con el método de momentos (Harrington, 1968), el mismo principio que NEC2.</p>
+<div class="tags"><span><a href="index.html" style="color:inherit">← Volver al curso</a></span><span>Método de momentos</span><span>Validado contra NEC2</span></div></header>
+<main>
+<div class="lab sim" id="ed">
+<div class="row" id="ed-mode"><button type="button" data-m="free" class="on">Dibujar libre</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Poner alimentación</button><button type="button" data-m="erase">Borrar trazo</button></div>
+<canvas id="ed-cv" style="height:260px;margin-top:10px;touch-action:none;cursor:crosshair"></canvas>
+<div class="row"><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
+<p class="steps" id="ed-hint"></p>
+<h4 style="margin-top:14px">Plantillas</h4>
+<div class="row" id="ed-tpl"><button type="button" data-t="dip">Dipolo λ/2</button><button type="button" data-t="mea">Dipolo en meandro</button><button type="button" data-t="yagi">Yagi de 3 elementos</button></div>
+<div class="grid" style="margin-top:12px">
+<label>Frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="50" max="6000"></label>
+<label>Ancho del trazo (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
+<label>Tarjeta ancho (cm)<input id="ed-bw" type="number" value="40" step="1" min="2" max="200"></label>
+<label>Tarjeta alto (cm)<input id="ed-bh" type="number" value="20" step="1" min="2" max="200"></label>
+<label><span style="color:var(--ink)"><input id="ed-r" type="checkbox"> Placa reflectora detrás</span></label>
+<label>Distancia a la placa (mm)<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
+</div>
+<div class="row"><button type="button" id="ed-run" class="on">Simular</button></div>
+<p class="steps" id="ed-st"></p>
+<div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
+<div><span>Impedancia a f</span><strong id="o-z">—</strong></div><div><span>S11 a f (50 Ω)</span><strong id="o-s">—</strong></div>
+<div><span>Resonancia (mejor S11)</span><strong id="o-fr">—</strong></div><div><span>Ancho de banda S11 &lt; −10 dB</span><strong id="o-bw">—</strong></div>
+<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div><div><span>Dirección máxima ÷ opuesta</span><strong id="o-fb">—</strong></div></div>
+<h4 style="margin-top:14px">S11 contra frecuencia</h4>
+<canvas id="ed-s11" style="height:200px"></canvas>
+<h4 style="margin-top:14px">Patrón (dBi)</h4>
+<p class="legend"><b style="background:var(--acc)"></b>corte a lo largo del eje horizontal de la tarjeta<b style="background:var(--blu)"></b>corte a lo largo del eje vertical. Arriba = frente, la dirección que se aleja de la placa reflectora.</p>
+<canvas id="ed-pat" style="height:300px"></canvas>
+<p class="steps"><b>Qué modela y qué no.</b> Cada trazo es un alambre delgado en el aire, con radio equivalente = ancho ÷ 4 (la equivalencia clásica de una cinta plana). El reflector es un plano conductor infinito; una placa real más chica que la antena refleja peor (capítulo 11). <b>No</b> modela:
+• el FR-4: en una PCB real la antena resuena unos porcentajes más abajo; recórtala después de medir.
+• uniones entre trazos: cada trazo es independiente. Sirve para elementos parásitos (Yagi) pero no para formas en T.
+• pérdidas del cobre.
+Validación contra NEC2 a 433.92 MHz, dipolo de 325.7 mm con alambre de 2 mm: este solver da 68.4 − j12 Ω y NEC2 da 69.8 − j7.5 Ω. Sobre un plano a 50 mm: 10.9 Ω contra 11.2 Ω, y 8.90 dBi contra 8.9 dBi. La reactancia difiere unos ohms, que equivale a un error de alrededor de 1 % en la frecuencia de resonancia.</p>
+</div></main>

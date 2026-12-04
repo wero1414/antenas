@@ -19,7 +19,7 @@ opts = ''.join(f'<option value="{i}">{t}</option>' for i, t in nav)
 caps = sum(1 for i, _ in nav if i != 'inicio')
 hero = f'''<header class="hero"><h1>Curso de antenas: de la corriente alterna al PCB</h1>
 <p>Cada número trae su origen: calculado paso a paso, simulado en NEC2 o medido por ti. Mueve las calculadoras y simulaciones para ver cada idea funcionando.</p>
-<div class="tags"><span>{caps} capítulos</span><span>Simulaciones NEC2</span><span>Calculadoras en vivo</span><span><a href="https://github.com/wero1414/antenas" style="color:inherit">Código en GitHub</a></span></div></header>
+<div class="tags"><span>{caps} capítulos</span><span>Simulaciones NEC2</span><span>Calculadoras en vivo</span><span><a href="editor.html" style="color:inherit">Editor de antenas en PCB</a></span><span><a href="https://github.com/wero1414/antenas" style="color:inherit">Código en GitHub</a></span></div></header>
 <nav class="bar"><select id="nav" aria-label="Ir al capítulo"><option value="">Ir a un capítulo…</option>{opts}</select><button id="up" type="button" aria-label="Subir">↑</button></nav>'''
 anim = ANIM_JS.replace('__NEC_VDIP__', open('vdip.json').read()).replace('__NEC_REFL__', open('refl.json').read())
 nec = open('necdata.json').read()
@@ -27,3 +27,8 @@ out = HEAD + TOP + LAB + ANIM_CSS + hero + '<main>' + body + '</main>' + f'<scri
 os.makedirs('../docs', exist_ok=True)
 open('../docs/index.html', 'w', encoding='utf-8').write(out)
 print('docs/index.html', len(out), 'bytes')
+ed = (HEAD.replace('<title>Curso de antenas', '<title>Editor de antenas en PCB') + TOP + LAB + ANIM_CSS
+      + open('editor/editor_body.html', encoding='utf-8').read()
+      + '<script>' + open('editor/mom.js').read() + '</script><script>' + open('editor/editor_app.js').read() + '</script></body></html>')
+open('../docs/editor.html', 'w', encoding='utf-8').write(ed)
+print('docs/editor.html', len(ed), 'bytes')
