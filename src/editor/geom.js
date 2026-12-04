@@ -47,6 +47,12 @@ const SHAPES={
    let x=xf+Math.min(v.p,0.002),left=v.L-(x-x0);if(left<=0)return{fail:'brazo demasiado corto'};const arm=[[x0,yt],[xf,yt],[x,yt]];let y=yt,dir=-1,turns=0;
    while(left>1e-7){const dv=Math.min(vv,left);y+=dir*dv;arm.push([x,y]);left-=dv;turns++;if(left<=1e-7)break;const dx=Math.min(v.p,left);x+=dx;arm.push([x,y]);left-=dx;turns++;dir=-dir}
    return{ws:[{pts:[[x0,yg],[x0,yt]]},{pts:[[xf,yg],[xf,yt]]},{pts:arm}],fd:{wi:1,p:[xf,yg+v.hA*0.25]},turns,need:[x-x0+2*m,P.gndH+v.hA+m],fail:x>P.BW/2-m?`el meandro ocupa ${mm(x-x0)} y tienes ${mm(P.BW-2*m)}`:null}}},
+ ifa2:{name:'F invertida de dos brazos (dos bandas, sobre la tierra)',gnd:true,dual:true,tune:'L1',rng:[0.15,0.3],
+  params:P=>{const lo=C0/Math.min(P.f,P.f2||P.f)/KF(P),hi=C0/Math.max(P.f,P.f2||P.f)/KF(P);return[{k:'L1',label:'Brazo largo, banda baja (desde el corto)',def:Math.min(0.23*lo,P.BW-2*margin(P)),min:0.002,max:1},{k:'L2',label:'Brazo corto, banda alta (desde la toma)',def:0.2*hi,min:0.001,max:1},{k:'s',label:'Distancia del corto a la toma',def:0.06*lo,min:0.0005,max:0.2},{k:'hA',label:'Altura del brazo largo sobre la tierra',def:Math.min(0.065*lo,Math.max(0.002,P.BH-P.gndH-2*margin(P))),min:0.001,max:0.2}]},
+  make(P,v){const g=GNDR(P);if(!g)return{fail:'necesita plano de tierra'};const m=margin(P),yg=g.y1,top=P.BH/2-m;if(yg+v.hA>top+1e-9)return{fail:`la altura de ${mm(v.hA)} no cabe: sobre la tierra hay ${mm(top-yg)}`};
+   const x0=-P.BW/2+m,xf=x0+v.s,yt=yg+v.hA,y2=yg+v.hA*0.5;if(v.s>=v.L1-0.0005)return{fail:'la toma queda fuera del brazo largo'};if(v.hA*0.5<1.5*P.tw)return{fail:'la altura es muy chica para meter el segundo brazo'};
+   const fail=x0+v.L1>P.BW/2-m+1e-9?`el brazo largo de ${mm(v.L1)} no cabe en ${mm(P.BW)} de ancho`:xf+v.L2>P.BW/2-m+1e-9?`el brazo corto no cabe en ${mm(P.BW)} de ancho`:null;
+   return{ws:[{pts:[[x0,yg],[x0,yt]]},{pts:[[xf,yg],[xf,y2],[xf,yt]]},{pts:[[x0,yt],[xf,yt],[x0+v.L1,yt]]},{pts:[[xf,y2],[xf+v.L2,y2]]}],fd:{wi:1,p:[xf,yg+v.hA*0.2]},names:['corto a tierra','toma (sube de la tierra al brazo largo)','brazo largo, banda baja','brazo corto, banda alta (sale de la toma a media altura)'],need:[Math.max(v.L1,v.s+v.L2)+2*m,P.gndH+v.hA+m],fail}}},
  mono:{name:'Monopolo (sobre la tierra)',gnd:true,tune:'L',rng:[0.12,0.45],
   params:P=>[{k:'L',label:'Largo',def:0.24*lamE(P),min:0.002,max:1}],
   make(P,v){const g=GNDR(P);if(!g)return{fail:'necesita plano de tierra'};const m=margin(P),yg=g.y1,ha=P.BH/2-m-yg;if(ha<0.002)return{fail:'no hay espacio arriba de la tierra'};
@@ -100,6 +106,15 @@ function tune(key,P,vals,progress){const S=SHAPES[key],le=lamE(P),f=P.f,k=S.tune
   for(let i=0;i<=N;i++){const v={...v0,[k]:(a+(b-a)*i/N)*le},r=S.make(P,v);if(r.fail&&!r.ws)break;if(key==='dipmea'&&r.fail)break;const z=r.ws?zAt(P,r.ws,r.fd,f,true):null;if(!z)continue;const e={v,z,r};if(prev&&Math.sign(prev.z[1])!==Math.sign(z[1])&&Math.abs(prev.z[1]-z[1])<5*Math.max(Math.abs(prev.z[1]),Math.abs(z[1]))){br=[prev,e];break}prev=e}
   if(!br)return prev?{...prev,res:false}:null;let [lo,hi]=br;const sl=Math.sign(lo.z[1]);for(let j=0;j<9;j++){const v={...v0,[k]:(lo.v[k]+hi.v[k])/2},r=S.make(P,v);if(!r.ws)break;const z=zAt(P,r.ws,r.fd,f,true);if(!z)break;const e={v,z,r};if(Math.sign(z[1])===sl)lo=e;else hi=e}
   return{...(Math.abs(lo.z[1])<Math.abs(hi.z[1])?lo:hi),res:true}};
+ if(key==='ifa2'){const fl=Math.min(P.f,P.f2),fh=Math.max(P.f,P.f2),ll=C0/fl/KF(P),lh=C0/fh/KF(P),gm=z=>Math.hypot(z[0]-50,z[1])/Math.hypot(z[0]+50,z[1]);
+  const cost=(v,co)=>{const r=S.make(P,v);if(!r.ws||fits(P,r))return null;const z1=zAt(P,r.ws,r.fd,fl,co),z2=zAt(P,r.ws,r.fd,fh,co);return z1&&z2?{c:Math.max(gm(z1),gm(z2)),v,r}:null};
+  let best=null,n=0;const L1s=[0.19,0.22,0.25],L2s=[0.15,0.2,0.25],Ss=[0.03,0.05,0.07];
+  for(const a of L1s)for(const b of L2s)for(const c of Ss){if(progress)progress(0.5*(n++)/27);const e=cost({...vals,L1:a*ll,L2:b*lh,s:c*ll},true);if(e&&(!best||e.c<best.c))best=e}
+  if(!best)return null;
+  const pass=(steps,co,ds)=>{for(const [k2,st] of steps)for(const d of ds){const w={...best.v,[k2]:best.v[k2]*(1+d*st)};if(w.s<0.0006)continue;const e=cost(w,co);if(e&&e.c<best.c)best=e}};
+  if(progress)progress(0.55);pass([['L1',0.05],['L2',0.07],['s',0.15],['L1',0.02],['L2',0.03],['s',0.07]],true,[-2,-1,1,2]);
+  if(progress)progress(0.8);{const e=cost(best.v,false);if(e)best=e}pass([['L1',0.015],['L2',0.02],['s',0.06]],false,[-1,1]);
+  const z=zAt(P,best.r.ws,best.r.fd,P.f,false);return{v:best.v,z,r:best.r,res:best.c<0.6}}
  if(S.dual){const fl=Math.min(P.f,P.f2),fh=Math.max(P.f,P.f2);let v={...vals},last=null,ok=[false,false];
   const zero=(key,fq,a,b)=>{if(!(b>a))return false;const N=14,pts=[];for(let i=0;i<=N;i++){const vv={...v,[key]:a+(b-a)*i/N},r=S.make(P,vv);if(!r.ws){pts.push(null);continue}const z=zAt(P,r.ws,r.fd,fq,true);pts.push(z?{v:vv,z}:null)}
    const gam=z=>Math.hypot(z[0]-50,z[1])/Math.hypot(z[0]+50,z[1]);let best=null;
@@ -120,11 +135,11 @@ function tune(key,P,vals,progress){const S=SHAPES[key],le=lamE(P),f=P.f,k=S.tune
   for(let j=0;j<14;j++){const mid=(lo+hi)/2;if(okL(mid))lo=mid;else hi=mid}const v={...v0,L:lo},r=S.make(P,v);return{v,z:zAt(P,r.ws,r.fd,f,true),r,res:false}}
  if(!S.feedSearch)return one(vals);
  // F invertida: barrido en 2D (largo × toma), luego se afinan los dos por turnos
- const big=P.BW*(P.gndH||0)/(le*le)>0.08,[ra,rb]=S.rng,Ls=[],Ss=[0.01,0.02,0.035,0.05,0.07,0.09].map(x=>x*le);for(let i=0;i<=11;i++)Ls.push((ra+(rb-ra)*i/11)*le);
+ const big=P.BW*(P.gndH||0)/(le*le)>0.08,[ra,rb]=S.rng,Ls=[],Ss=[0.012,0.025,0.045,0.07,0.095].map(x=>x*le);for(let i=0;i<=8;i++)Ls.push((ra+(rb-ra)*i/8)*le);
  let best=null,n=0;for(const sv of Ss)for(const Lv of Ls){if(progress)progress(0.7*(n++)/(Ss.length*Ls.length));const e=ev({...vals,s:sv},Lv,big);if(e&&(!best||e.g<best.g))best=e}
  if(!best)return null;if(big)best=ev(best.v,best.v[k],false)||best;
  const gold=(key,lo,hi)=>{for(let j=0;j<4;j++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3,e1=ev({...best.v,[key]:m1},key===k?m1:best.v[k],false),e2=ev({...best.v,[key]:m2},key===k?m2:best.v[k],false);if(!e1||!e2)break;if(e1.g<e2.g)hi=m2;else lo=m1;for(const e of [e1,e2])if(e.g<best.g)best=e}};
- for(let r=0;r<3;r++){if(progress)progress(0.75+0.08*r);gold(k,best.v[k]*0.9,best.v[k]*1.1);gold('s',Math.max(0.0005,best.v.s*0.6),best.v.s*1.5)}
+ for(let r=0;r<2;r++){if(progress)progress(0.75+0.12*r);gold(k,best.v[k]*(r?0.96:0.86),best.v[k]*(r?1.04:1.14));gold('s',Math.max(0.0005,best.v.s*(r?0.85:0.6)),best.v.s*(r?1.2:1.6))}
  return{...best,res:best.g<0.32}}
 const api={SHAPES,fits,discretize,zAt,zFrom,tune,Rp,KF,lamE,GNDR,projSeg};
 if(typeof module!=='undefined')module.exports=api;else root.GEO=api;
