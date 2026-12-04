@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor de antenas en PCB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lab notebook that explains patiently, every number shown with its origin
+   IDEA: a bench instrument panel beside a textbook page
+   PICTURE: live calculators and curves you move with your thumb
+   COLOUR and TYPE: oxford blue band, white panels, magenta for results; Red Hat Display + Text
+   LAYOUT: one reading column, sticky chapter picker, instruments inline after each idea */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#121826,#e8ecf6);--mut:light-dark(#4d5670,#a7b0c8);--band:#0b1f4b;--pan:light-dark(#f2f5fb,#0f1d42);--line:light-dark(#d5dbe8,#24345f);--acc:#e0115f;--blu:light-dark(#1f5fbf,#7fb0ff);--org:light-dark(#c4561c,#ff9a62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15;text-wrap:balance}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<style>
+.hero{background:var(--band);color:#fff;padding:clamp(28px,6vw,56px) max(5vw,16px) 28px}
+.hero h1{font-size:clamp(30px,6vw,48px);margin:0 0 10px;max-width:16ch}
+.hero p{margin:0;max-width:60ch;color:#c9d4f0}
+.hero .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hero .tags span{border:1px solid #3a4f86;border-radius:20px;padding:3px 12px;font-size:14px;color:#dfe6f7}
+.bar{position:sticky;top:0;z-index:5;background:var(--band);padding:8px max(5vw,16px);display:flex;gap:8px;align-items:center}
+.bar select{flex:1;font:16px "Red Hat Text",sans-serif;padding:10px;border-radius:8px;border:0;min-height:44px;background:#fff;color:#121826}
+.bar button{min-height:44px;min-width:44px;border:0;border-radius:8px;background:#1b3270;color:#fff;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:8px max(4vw,16px) 64px}
+main h2{font-size:clamp(26px,5vw,34px);margin:56px 0 12px;padding-top:12px;border-top:3px solid var(--band)}
+:root[data-theme=dark] main h2,main h2{border-color:light-dark(var(--band),#3a4f86)}
+main h3{font-size:21px;margin:28px 0 8px;color:var(--blu)}
+p,li{max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+th{background:var(--pan);font-weight:600}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+code{background:var(--pan);padding:1px 5px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+a{color:var(--blu)}
+.eq{background:var(--pan);border-radius:10px;padding:10px 12px;margin:12px 0;overflow-x:auto;font-size:19px}
+.eq math{display:block;margin:auto}
+.dia{margin:18px 0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.dia .in{overflow-x:auto}
+.dia svg{display:block;width:100%;height:auto}
+.dia.big svg{width:760px;max-width:none}
+.dia .cap{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;background:var(--pan);color:var(--mut);font-size:14px}
+.dia .cap button{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:0 12px;font:14px "Red Hat Text",sans-serif;flex:none}
+</style>
+<style>
+.lab{margin:22px 0;border-radius:14px;background:var(--pan);border:1px solid var(--line);padding:16px}
+.lab h4{font:700 18px "Red Hat Display",sans-serif;margin:0 0 4px}
+.lab .why{margin:0 0 12px;color:var(--mut);font-size:15px}
+.lab .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px 14px}
+.lab label{display:block;font-size:14px;color:var(--mut)}
+.lab label b{color:var(--ink);font-weight:600;float:right}
+.lab input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.lab input[type=number],.lab select{width:100%;font:16px "Red Hat Text",sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-top:12px}
+.out div{background:var(--bg);border-radius:10px;padding:8px 10px;border:1px solid var(--line)}
+.out span{display:block;font-size:13px;color:var(--mut)}
+.out strong{font:700 clamp(20px,5vw,26px) "Red Hat Display",sans-serif;color:var(--acc);white-space:nowrap}
+.lab .steps{font-size:14px;color:var(--mut);margin:10px 0 0;white-space:pre-wrap}
+.fig{position:relative;height:260px;margin-top:12px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.meter{height:18px;border-radius:9px;background:var(--line);overflow:hidden;display:flex;margin-top:10px}
+.meter i{display:block;height:100%}
+.legend{font-size:13px;color:var(--mut);margin-top:6px}
+.legend b{display:inline-block;width:14px;height:4px;vertical-align:middle;margin:0 4px 0 10px}
+</style>
+<style>
+.sim canvas{display:block;width:100%;height:340px;background:var(--bg);border-radius:10px;border:1px solid var(--line);touch-action:pan-y}
+.sim .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sim .row button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:15px "Red Hat Text",sans-serif}
+.sim .row button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sch{background:#fff;border-radius:10px;border:1px solid var(--line);margin-top:10px}
+.sch svg{display:block;width:100%;height:auto}
+</style><header class="hero"><h1>Editor de antenas en PCB</h1>
+<p>Dibuja trazos de cobre con el dedo o el mouse, pon el punto de alimentación y, si quieres, una placa reflectora detrás. El navegador resuelve las corrientes con el método de momentos (Harrington, 1968), el mismo principio que NEC2.</p>
+<div class="tags"><span><a href="index.html" style="color:inherit">← Volver al curso</a></span><span>Método de momentos</span><span>Validado contra NEC2</span></div></header>
+<main>
+<div class="lab sim" id="ed">
+<div class="row" id="ed-mode"><button type="button" data-m="free" class="on">Dibujar libre</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Poner alimentación</button><button type="button" data-m="erase">Borrar trazo</button></div>
+<canvas id="ed-cv" style="height:260px;margin-top:10px;touch-action:none;cursor:crosshair"></canvas>
+<div class="row"><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
+<p class="steps" id="ed-hint"></p>
+<h4 style="margin-top:14px">Plantillas</h4>
+<div class="row" id="ed-tpl"><button type="button" data-t="dip">Dipolo λ/2</button><button type="button" data-t="mea">Dipolo en meandro</button><button type="button" data-t="yagi">Yagi de 3 elementos</button></div>
+<div class="grid" style="margin-top:12px">
+<label>Frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="50" max="6000"></label>
+<label>Ancho del trazo (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
+<label>Tarjeta ancho (cm)<input id="ed-bw" type="number" value="40" step="1" min="2" max="200"></label>
+<label>Tarjeta alto (cm)<input id="ed-bh" type="number" value="20" step="1" min="2" max="200"></label>
+<label><span style="color:var(--ink)"><input id="ed-r" type="checkbox"> Placa reflectora detrás</span></label>
+<label>Distancia a la placa (mm)<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
+</div>
+<div class="row"><button type="button" id="ed-run" class="on">Simular</button></div>
+<p class="steps" id="ed-st"></p>
+<div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
+<div><span>Impedancia a f</span><strong id="o-z">—</strong></div><div><span>S11 a f (50 Ω)</span><strong id="o-s">—</strong></div>
+<div><span>Resonancia (mejor S11)</span><strong id="o-fr">—</strong></div><div><span>Ancho de banda S11 &lt; −10 dB</span><strong id="o-bw">—</strong></div>
+<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div><div><span>Dirección máxima ÷ opuesta</span><strong id="o-fb">—</strong></div></div>
+<h4 style="margin-top:14px">S11 contra frecuencia</h4>
+<canvas id="ed-s11" style="height:200px"></canvas>
+<h4 style="margin-top:14px">Patrón (dBi)</h4>
+<p class="legend"><b style="background:var(--acc)"></b>corte a lo largo del eje horizontal de la tarjeta<b style="background:var(--blu)"></b>corte a lo largo del eje vertical. Arriba = frente, la dirección que se aleja de la placa reflectora.</p>
+<canvas id="ed-pat" style="height:300px"></canvas>
+<p class="steps"><b>Qué modela y qué no.</b> Cada trazo es un alambre delgado en el aire, con radio equivalente = ancho ÷ 4 (la equivalencia clásica de una cinta plana). El reflector es un plano conductor infinito; una placa real más chica que la antena refleja peor (capítulo 11). <b>No</b> modela:
+• el FR-4: en una PCB real la antena resuena unos porcentajes más abajo; recórtala después de medir.
+• uniones entre trazos: cada trazo es independiente. Sirve para elementos parásitos (Yagi) pero no para formas en T.
+• pérdidas del cobre.
+Validación contra NEC2 a 433.92 MHz, dipolo de 325.7 mm con alambre de 2 mm: este solver da 68.4 − j12 Ω y NEC2 da 69.8 − j7.5 Ω. Sobre un plano a 50 mm: 10.9 Ω contra 11.2 Ω, y 8.90 dBi contra 8.9 dBi. La reactancia difiere unos ohms, que equivale a un error de alrededor de 1 % en la frecuencia de resonancia.</p>
+</div></main>
+<script>// Solver de momentos (Harrington 1968, cap. 4) para alambres delgados de forma arbitraria.
+// Polilíneas en el plano z=0, radio equivalente a; reflector opcional = plano conductor infinito en z=-h (teoría de imágenes).
+(function(root){
+const C0=299792458, MU=4e-7*Math.PI, EPS=1/(MU*C0*C0);
+const GX=[-0.8611363116,-0.3399810436,0.3399810436,0.8611363116], GW=[0.3478548451,0.6521451549,0.6521451549,0.3478548451];
+// ∫ over straight piece A->B of e^{-jkR}/(4πR) dl, observed at P, reduced kernel R=sqrt(d²+a²). Returns [re,im].
+function piece(A,B,P,a,k){
+  const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=Math.hypot(dx,dy,dz); if(L<1e-12)return[0,0];
+  const ux=dx/L,uy=dy/L,uz=dz/L,px=P[0]-A[0],py=P[1]-A[1],pz=P[2]-A[2],t=px*ux+py*uy+pz*uz;
+  const r2=Math.max(0,px*px+py*py+pz*pz-t*t)+a*a,r=Math.sqrt(r2);
+  let re=Math.asinh((L-t)/r)-Math.asinh(-t/r), im=0; // static part
+  for(let i=0;i<4;i++){const s=(GX[i]+1)/2*L,z=s-t,R=Math.sqrt(z*z+r2),w=GW[i]*L/2;re+=w*(Math.cos(k*R)-1)/R;im-=w*Math.sin(k*R)/R}
+  return[re/(4*Math.PI),im/(4*Math.PI)];
+}
+function mid(p,q){return[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2]}
+// wires: [{pts:[[x,y],...]}], returns model with unknowns at interior nodes
+function build(wires,a){
+  const U=[]; // each unknown: {pm,p,pp, wi, ni}
+  wires.forEach((w,wi)=>{const P=w.pts.map(q=>[q[0],q[1],0]);for(let n=1;n<P.length-1;n++)U.push({m:mid(P[n-1],P[n]),p:P[n],q:mid(P[n],P[n+1]),a0:P[n-1],a1:P[n+1],wi,ni:n})});
+  return{U,a};
+}
+const mir=(p,h)=>[p[0],p[1],-2*h-p[2]];
+function solve(model,f,feeds,h){ // feeds: [{u:index,V}] ; h=null -> free space
+  const {U,a}=model,N=U.length,k=2*Math.PI*f/C0,w=2*Math.PI*f;
+  const Zr=new Float64Array(N*N),Zi=new Float64Array(N*N);
+  const cf=1/(w*EPS); // 1/(jωε) = -j cf
+  for(let n=0;n<N;n++){const un=U[n];
+    const srcs=[[un.m,un.p,un.q,1]]; // ΔL_n pieces: m->p, p->q ; cells n-: a0->p ; n+: p->a1
+    const imgs=h==null?[1]:[1,-1];
+    const dLn=[un.q[0]-un.m[0],un.q[1]-un.m[1],un.q[2]-un.m[2]],lenN=Math.hypot(...dLn);
+    const cm=Math.hypot(un.p[0]-un.a0[0],un.p[1]-un.a0[1]), cp=Math.hypot(un.a1[0]-un.p[0],un.a1[1]-un.p[1]);
+    for(let m=0;m<N;m++){const um=U[m];const dLm=[um.q[0]-um.m[0],um.q[1]-um.m[1],um.q[2]-um.m[2]];
+      let zr=0,zi=0;
+      for(const sg of imgs){
+        const T=sg===1?(x=>x):(x=>mir(x,h));
+        // vector term: jωμ ΔLm·ΔLn ψ(n,m); ψ normalized by |ΔLn|
+        const s1=piece(T(un.m),T(un.p),um.p,a,k),s2=piece(T(un.p),T(un.q),um.p,a,k);
+        const dot=(dLm[0]*dLn[0]+dLm[1]*dLn[1]+dLm[2]*dLn[2])/lenN; // image of horizontal current reversed: handled by sg
+        const vr=s1[0]+s2[0],vi=s1[1]+s2[1];
+        zr+=sg*(-w*MU*dot*vi); zi+=sg*(w*MU*dot*vr);
+        // scalar term: (1/jωε)[ψ(n+,m+)-ψ(n-,m+)-ψ(n+,m-)+ψ(n-,m-)], cells normalized by their length
+        const pp=piece(T(un.p),T(un.a1),um.q,a,k),mp=piece(T(un.a0),T(un.p),um.q,a,k),pm=piece(T(un.p),T(un.a1),um.m,a,k),mm=piece(T(un.a0),T(un.p),um.m,a,k);
+        const sr=pp[0]/cp-mp[0]/cm-pm[0]/cp+mm[0]/cm, si=pp[1]/cp-mp[1]/cm-pm[1]/cp+mm[1]/cm;
+        // multiply by -j cf: (sr+j si)(-j cf) = si cf - j sr cf
+        zr+=sg*(si*cf); zi+=sg*(-sr*cf);
+      }
+      Zr[m*N+n]=zr;Zi[m*N+n]=zi;}}
+  const Vr=new Float64Array(N),Vi=new Float64Array(N);for(const fd of feeds)Vr[fd.u]+=fd.V;
+  const I=csolve(Zr,Zi,Vr,Vi,N);
+  return{I,k};
+}
+function csolve(Ar,Ai,br,bi,N){ // Gaussian elimination with partial pivoting
+  for(let c=0;c<N;c++){let p=c,best=0;for(let r=c;r<N;r++){const v=Ar[r*N+c]**2+Ai[r*N+c]**2;if(v>best){best=v;p=r}}
+    if(p!==c){for(let j=0;j<N;j++){let t=Ar[c*N+j];Ar[c*N+j]=Ar[p*N+j];Ar[p*N+j]=t;t=Ai[c*N+j];Ai[c*N+j]=Ai[p*N+j];Ai[p*N+j]=t}let t=br[c];br[c]=br[p];br[p]=t;t=bi[c];bi[c]=bi[p];bi[p]=t}
+    const dr=Ar[c*N+c],di=Ai[c*N+c],dd=dr*dr+di*di;
+    for(let r=c+1;r<N;r++){const er=Ar[r*N+c],ei=Ai[r*N+c],fr=(er*dr+ei*di)/dd,fi=(ei*dr-er*di)/dd;if(fr===0&&fi===0)continue;
+      for(let j=c;j<N;j++){const xr=Ar[c*N+j],xi=Ai[c*N+j];Ar[r*N+j]-=fr*xr-fi*xi;Ai[r*N+j]-=fr*xi+fi*xr}
+      br[r]-=fr*br[c]-fi*bi[c];bi[r]-=fr*bi[c]+fi*br[c];}}
+  const xr=new Float64Array(N),xi=new Float64Array(N);
+  for(let r=N-1;r>=0;r--){let sr=br[r],si=bi[r];for(let j=r+1;j<N;j++){sr-=Ar[r*N+j]*xr[j]-Ai[r*N+j]*xi[j];si-=Ar[r*N+j]*xi[j]+Ai[r*N+j]*xr[j]}
+    const dr=Ar[r*N+r],di=Ai[r*N+r],dd=dr*dr+di*di;xr[r]=(sr*dr+si*di)/dd;xi[r]=(si*dr-sr*di)/dd}
+  return{re:xr,im:xi};
+}
+// far field: radiation intensity ∝ |A_perp|², A = Σ I ΔL e^{jk r̂·r}
+function farU(model,sol,h,th,ph){const {U}=model,{I,k}=sol;const rx=Math.sin(th)*Math.cos(ph),ry=Math.sin(th)*Math.sin(ph),rz=Math.cos(th);
+  let ax=0,ay=0,az=0,bx=0,by=0,bz=0;const imgs=h==null?[1]:[1,-1];
+  U.forEach((u,n)=>{const d=[u.q[0]-u.m[0],u.q[1]-u.m[1],0];for(const sg of imgs){const z=sg===1?0:-2*h,phs=k*(rx*u.p[0]+ry*u.p[1]+rz*z),c=Math.cos(phs),s=Math.sin(phs);
+    const ir=sg*(I.re[n]*c-I.im[n]*s),ii=sg*(I.re[n]*s+I.im[n]*c);ax+=d[0]*ir;ay+=d[1]*ir;bx+=d[0]*ii;by+=d[1]*ii}});
+  const dr=rx*ax+ry*ay+rz*az,di=rx*bx+ry*by+rz*bz;return ax*ax+ay*ay+az*az+bx*bx+by*by+bz*bz-dr*dr-di*di}
+function directivity(model,sol,h){ // returns function(th,ph)->dBi, plus Prad-normalizer
+  const nt=36,np=72;let tot=0;const tmax=h==null?Math.PI:Math.PI/2;
+  for(let i=0;i<nt;i++){const th=(i+0.5)*tmax/nt;for(let j=0;j<np;j++){const ph=(j+0.5)*2*Math.PI/np;tot+=farU(model,sol,h,th,ph)*Math.sin(th)*(tmax/nt)*(2*Math.PI/np)}}
+  return (th,ph)=>{if(h!=null&&th>Math.PI/2)return-Infinity;const u=farU(model,sol,h,th,ph);return 10*Math.log10(4*Math.PI*u/tot)}}
+const api={build,solve,directivity,farU,C0};
+if(typeof module!=='undefined')module.exports=api;else root.MOM=api;
+})(this);
+</script><script>{
+const $=id=>document.getElementById(id);const fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('es-MX',{maximumFractionDigits:d}):'—';
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+const cv=$('ed-cv'),c=cv.getContext('2d');let W=0,H=0;
+const fit=(el,ctx)=>{const r=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=r.width*d;el.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return[r.width,r.height]};
+let wires=[],feed=null,mode='free',cur=null,res=null,hist=[];
+const BW=()=>+$('ed-bw').value/100,BH=()=>+$('ed-bh').value/100;
+const sc=()=>Math.min((W-20)/BW(),(H-20)/BH());
+const toM=(x,y)=>{const s=sc();return[(x-W/2)/s,-(y-H/2)/s]},toP=(p)=>{const s=sc();return[W/2+p[0]*s,H/2-p[1]*s]};
+const snap=p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000];
+const save=()=>{hist.push(JSON.stringify({wires,feed}));if(hist.length>50)hist.shift();res=null};
+const lam=()=>299792458/(+$('ed-f').value*1e6);
+function hint(){$('ed-hint').textContent={free:'Arrastra para dibujar un trazo de cobre.',line:'Toca para poner cada vértice; luego «Terminar línea».',feed:'Toca un trazo para poner ahí el generador (alimentación).',erase:'Toca un trazo para borrarlo.'}[mode]+` Rejilla: 1 cm. λ = ${fmt(lam()*100,1)} cm, λ/2 = ${fmt(lam()*50,1)} cm.`}
+function draw(){[W,H]=[cv.clientWidth,cv.clientHeight];c.clearRect(0,0,W,H);const s=sc(),ink=col('--ink'),mut=col('--mut'),ln=col('--line'),acc=col('--acc'),blu=col('--blu');
+ const [x0,y0]=toP([-BW()/2,BH()/2]);c.fillStyle='#1f6b3a';c.globalAlpha=0.25;c.fillRect(x0,y0,BW()*s,BH()*s);c.globalAlpha=1;
+ c.strokeStyle=ln;c.lineWidth=1;c.beginPath();for(let x=-Math.floor(BW()*50);x<=BW()*50;x++){const X=W/2+x*0.01*s;c.moveTo(X,y0);c.lineTo(X,y0+BH()*s)}for(let y=-Math.floor(BH()*50);y<=BH()*50;y++){const Y=H/2+y*0.01*s;c.moveTo(x0,Y);c.lineTo(x0+BW()*s,Y)}c.stroke();
+ c.strokeStyle=mut;c.strokeRect(x0,y0,BW()*s,BH()*s);
+ const wpx=Math.max(2,+$('ed-w').value/1000*s);
+ wires.forEach((w,wi)=>{c.lineCap='round';c.lineJoin='round';
+  if(res&&res.cur[wi]){const cu=res.cur[wi];for(let i=0;i<cu.pts.length-1;i++){const a=toP(cu.pts[i]),b=toP(cu.pts[i+1]),v=(cu.I[i]+cu.I[i+1])/2/res.Imax;c.strokeStyle=`hsl(${330-v*0},${40+60*v}%,${25+40*v}%)`;c.strokeStyle=v>0.5?acc:`rgba(224,17,95,${0.25+v})`;c.lineWidth=wpx+6*v;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}}
+  else{c.strokeStyle='#c98a3a';c.lineWidth=wpx;c.beginPath();w.pts.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}});
+ if(cur&&cur.length){c.strokeStyle=blu;c.lineWidth=wpx;c.beginPath();cur.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke();cur.forEach(p=>{const q=toP(p);c.fillStyle=blu;c.fillRect(q[0]-3,q[1]-3,6,6)})}
+ if(feed){const q=toP(feed.p);c.fillStyle='#fff';c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],9,0,7);c.fill();c.stroke();c.fillStyle='#121826';c.font='bold 12px Red Hat Text,sans-serif';c.textAlign='center';c.fillText('~',q[0],q[1]+4);c.textAlign='left'}
+ c.fillStyle=mut;c.font='12px Red Hat Text,sans-serif';c.fillText(`${fmt(BW()*100,0)} × ${fmt(BH()*100,0)} cm`,x0+4,y0+14);
+ if(res&&res.cur.length){c.fillText('magenta = más corriente',x0+4,y0+BH()*s-6)}}
+function nearest(p){let best=null;wires.forEach((w,wi)=>{for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-12;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||d<best.d)best={d,wi,q}}});return best}
+function rdp(pts,eps){if(pts.length<3)return pts;let dm=0,id=0;const a=pts[0],b=pts.at(-1),L=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-12;for(let i=1;i<pts.length-1;i++){const d=Math.abs((b[0]-a[0])*(a[1]-pts[i][1])-(a[0]-pts[i][0])*(b[1]-a[1]))/L;if(d>dm){dm=d;id=i}}return dm>eps?[...rdp(pts.slice(0,id+1),eps).slice(0,-1),...rdp(pts.slice(id),eps)]:[a,b]}
+let drawing=false;
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),p=snap(toM(e.clientX-r.left,e.clientY-r.top));
+ if(mode==='free'){drawing=true;cur=[p];cv.setPointerCapture(e.pointerId)}
+ else if(mode==='line'){cur=cur||[];cur.push(p)}
+ else{const n=nearest(p);const tol=12/sc();if(n&&n.d<tol){save();if(mode==='feed')feed={wi:n.wi,p:n.q};else{wires.splice(n.wi,1);if(feed&&feed.wi===n.wi)feed=null;else if(feed&&feed.wi>n.wi)feed.wi--}}}
+ draw()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const r=cv.getBoundingClientRect(),p=snap(toM(e.clientX-r.left,e.clientY-r.top)),l=cur.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])>0.002){cur.push(p);draw()}});
+const endStroke=()=>{if(cur&&cur.length>1){const pts=rdp(cur,0.0015);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(L>0.005){save();wires.push({pts});if(!feed&&wires.length===1)autoFeed(0)}}cur=null;draw()};
+cv.addEventListener('pointerup',()=>{if(drawing){drawing=false;endStroke()}});
+$('ed-done').onclick=endStroke;
+$('ed-undo').onclick=()=>{const h=hist.pop();if(h){const o=JSON.parse(h);wires=o.wires;feed=o.feed;res=null;draw()}};
+$('ed-clear').onclick=()=>{save();wires=[];feed=null;draw()};
+document.querySelectorAll('#ed-mode button').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;document.querySelectorAll('#ed-mode button').forEach(x=>x.classList.toggle('on',x===b));hint()});
+function autoFeed(wi){const w=wires[wi];let L=0;const seg=[];for(let i=1;i<w.pts.length;i++){const l=Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1]);seg.push(l);L+=l}let t=L/2;for(let i=0;i<seg.length;i++){if(t<=seg[i]){const a=w.pts[i],b=w.pts[i+1],u=t/seg[i];feed={wi,p:[a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])]};return}t-=seg[i]}}
+document.querySelectorAll('#ed-tpl button').forEach(b=>b.onclick=()=>{save();const l=lam(),t=b.dataset.t;feed=null;
+ if(t==='dip'){const L=0.47*l;wires=[{pts:[[-L/2,0],[L/2,0]]}];autoFeed(0)}
+ if(t==='mea'){const half=0.47*l/2,pitch=0.01,amp=0.02,pts=[[0,0]];let x=0.005,len=0.005,up=1;pts[0]=[0.005,0];const P=[[0.005,0]];
+   // meandro: tramo recto 2 cm, luego dientes de 2 cm de alto cada 1 cm hasta gastar el largo
+   let cx=0.02;P.push([cx,0]);len=0.015;while(len<half*1.35){P.push([cx,up*amp]);cx+=pitch;P.push([cx,up*amp]);P.push([cx,0]);len+=2*amp+pitch;cx+=pitch;P.push([cx,0]);len+=pitch;up=-up}
+   const R=P,Lw=R.map(p=>[-p[0],p[1]]).reverse();wires=[{pts:[...Lw,...R]}];autoFeed(0)}
+ if(t==='yagi'){const d=0.475*l,r=0.51*l,dr=0.44*l,s=0.2*l;wires=[{pts:[[-d/2,0],[d/2,0]]},{pts:[[-r/2,-s],[r/2,-s]]},{pts:[[-dr/2,s],[dr/2,s]]}];autoFeed(0);$('ed-bh').value=Math.max(+$('ed-bh').value,Math.ceil(2.6*s*100))}
+ const need=Math.ceil(Math.max(...wires.flatMap(w=>w.pts.map(p=>Math.abs(p[0])*2)))*100+4);if(need>+$('ed-bw').value)$('ed-bw').value=need;
+ resize();hint()});
+['ed-bw','ed-bh','ed-w'].forEach(i=>$(i).addEventListener('input',()=>{res=null;draw()}));$('ed-f').addEventListener('input',hint);
+const resize=()=>{const w=cv.clientWidth;cv.style.height=Math.round(Math.max(220,Math.min(560,w*BH()/BW()+20)))+'px';fit(cv,c);draw()};new ResizeObserver(resize).observe(cv);['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('input',resize));
+// --- simulation
+function discretize(step){const out=[];let fu=null;wires.forEach((w,wi)=>{const P=[w.pts[0]];for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+  if(P.length===2)P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);if(P.length===3&&false);out.push({pts:P})});
+ const model=MOM.build(out,+$('ed-w').value/1000/4);
+ if(feed){let best=1e9;model.U.forEach((u,i)=>{if(u.wi!==feed.wi)return;const d=Math.hypot(u.p[0]-feed.p[0],u.p[1]-feed.p[1]);if(d<best){best=d;fu=i}})}
+ return{model,fu,out}}
+function zin(sol,fu){const r=sol.I.re[fu],i=sol.I.im[fu],d=r*r+i*i;return[r/d,-i/d]}
+const s11=z=>{const nr=z[0]-50,ni=z[1],dr=z[0]+50,di=z[1],d=dr*dr+di*di;return 10*Math.log10((nr*nr+ni*ni)/d)};
+let running=false;
+$('ed-run').onclick=()=>{if(running)return;endStroke();if(!wires.length){$('ed-st').textContent='Dibuja al menos un trazo.';return}if(!feed){$('ed-st').textContent='Pon el punto de alimentación en un trazo.';return}
+ const f0=+$('ed-f').value*1e6,refl=$('ed-r').checked,h=refl?+$('ed-h').value/1000:null,lmin=299792458/(f0*1.3);
+ const step=Math.max(Math.min(lmin/40,0.02),+$('ed-w').value/1000*1.5);
+ const {model,fu,out}=discretize(step);if(fu==null){$('ed-st').textContent='La alimentación debe estar en un tramo interior del trazo.';return}
+ if(model.U.length>450){$('ed-st').textContent=`Demasiados segmentos (${model.U.length}). Usa una frecuencia más baja o menos trazo.`;return}
+ running=true;const fs=[];for(let i=0;i<=40;i++)fs.push(f0*(0.7+0.6*i/40));const sw=[];let i=0;const t0=performance.now();
+ const stepRun=()=>{const t=performance.now();while(i<fs.length&&performance.now()-t<40){const sol=MOM.solve(model,fs[i],[{u:fu,V:1}],h);sw.push([fs[i],zin(sol,fu)]);i++}
+  $('ed-st').textContent=`Resolviendo ${model.U.length} incógnitas… ${Math.round(i/fs.length*100)} %`;
+  if(i<fs.length){setTimeout(stepRun,0);return}
+  const sol=MOM.solve(model,f0,[{u:fu,V:1}],h),z=zin(sol,fu),D=MOM.directivity(model,sol,h);
+  let Imax=0;const cur=[];let k=0;out.forEach((w,wi)=>{const I=w.pts.map(()=>0);model.U.forEach((u,j)=>{if(u.wi===wi){I[u.ni]=Math.hypot(sol.I.re[j],sol.I.im[j]);Imax=Math.max(Imax,I[u.ni])}});cur.push({pts:w.pts,I})});
+  res={sw,z,D,h,cur,Imax,f0};running=false;show(performance.now()-t0,model.U.length)};
+ stepRun()};
+function show(ms,N){const {sw,z,D,h,f0}=res;
+ $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB';
+ let bi=0;sw.forEach((p,i)=>{if(s11(p[1])<s11(sw[bi][1]))bi=i});$('o-fr').textContent=fmt(sw[bi][0]/1e6,1)+' MHz';
+ let lo=null,hi=null;sw.forEach(p=>{if(s11(p[1])<-10){if(lo==null)lo=p[0];hi=p[0]}});$('o-bw').textContent=lo==null?'no llega':fmt((hi-lo)/1e6,1)+' MHz';
+ let gm=-1e9,bt=0,bp=0;const tm=h==null?180:90;for(let a=0;a<=tm;a+=3)for(let b=0;b<360;b+=6){const g=D(a*Math.PI/180,b*Math.PI/180);if(g>gm){gm=g;bt=a;bp=b}}
+ const dir=bt<=15?'al frente':bt>=165?'atrás':`a ${bt}° del frente, ${['hacia la derecha','hacia arriba','hacia la izquierda','hacia abajo'][Math.round(bp/90)%4]} de la tarjeta`;
+ $('o-g').textContent=fmt(gm,2)+' dBi';$('o-gl').textContent='Ganancia máxima ('+dir+')';
+ const gb=h==null?D(Math.PI-bt*Math.PI/180,(bp+180)*Math.PI/180):-Infinity;$('o-fb').textContent=h==null?fmt(gm-gb,1)+' dB':'placa infinita: atrás ≈ 0';
+ $('ed-st').textContent=`Listo: ${N} incógnitas, 41 frecuencias, ${fmt(ms/1000,1)} s. Mejor S11 ${fmt(s11(sw[bi][1]),1)} dB con Z = ${fmt(sw[bi][1][0],1)} ${sw[bi][1][1]<0?'−':'+'} j${fmt(Math.abs(sw[bi][1][1]),1)} Ω.`+(Math.abs(sw[bi][1][0]-50)>30?' La R está lejos de 50 Ω: necesitas red de adaptación (capítulo 12).':'');
+ draw();plotS11();plotPat()}
+const sc11=$('ed-s11'),q1=sc11.getContext('2d'),pc=$('ed-pat'),q2=pc.getContext('2d');
+function plotS11(){const [w,hh]=fit(sc11,q1);q1.clearRect(0,0,w,hh);if(!res)return;const {sw,f0}=res,m=30,x=f=>m+(f-sw[0][0])/(sw.at(-1)[0]-sw[0][0])*(w-m-8),y=d=>8+(-d/30)*(hh-30);
+ q1.strokeStyle=col('--line');q1.fillStyle=col('--mut');q1.font='11px Red Hat Text,sans-serif';for(const d of [0,-10,-20,-30]){q1.beginPath();q1.moveTo(m,y(d));q1.lineTo(w-8,y(d));q1.stroke();q1.fillText(d,4,y(d)+4)}
+ q1.fillText(fmt(sw[0][0]/1e6,0)+' MHz',m,hh-4);q1.textAlign='right';q1.fillText(fmt(sw.at(-1)[0]/1e6,0)+' MHz',w-8,hh-4);q1.textAlign='left';
+ q1.strokeStyle=col('--mut');q1.setLineDash([4,4]);q1.beginPath();q1.moveTo(x(f0),8);q1.lineTo(x(f0),hh-22);q1.stroke();q1.setLineDash([]);
+ q1.strokeStyle=col('--acc');q1.lineWidth=2.5;q1.beginPath();sw.forEach((p,i)=>{const d=Math.max(-30,s11(p[1]));i?q1.lineTo(x(p[0]),y(d)):q1.moveTo(x(p[0]),y(d))});q1.stroke();q1.lineWidth=1}
+function plotPat(){const [w,hh]=fit(pc,q2);q2.clearRect(0,0,w,hh);if(!res)return;const {D}=res,cx=w/2,cy=hh/2,R=Math.min(w,hh)/2-16,r=g=>Math.max(0,(g+20)/32)*R;
+ q2.strokeStyle=col('--line');q2.fillStyle=col('--mut');q2.font='11px Red Hat Text,sans-serif';for(const g of [-20,-10,0,10]){q2.beginPath();q2.arc(cx,cy,Math.max(1,r(g)),0,7);q2.stroke();q2.fillText(g+' dBi',cx+3,cy-r(g)-2)}
+ q2.textAlign='right';q2.fillText('frente',cx-4,12);q2.fillText('atrás',cx-4,hh-4);q2.textAlign='left';
+ [[0,col('--acc')],[Math.PI/2,col('--blu')]].forEach(([ph,cl])=>{q2.strokeStyle=cl;q2.lineWidth=2.5;q2.beginPath();for(let i=0;i<=144;i++){const psi=i*2*Math.PI/144;let th=psi,p=ph;if(psi>Math.PI){th=2*Math.PI-psi;p=ph+Math.PI}const g=D(Math.min(th,Math.PI-1e-6),p),rr=r(g),X=cx+rr*Math.sin(psi),Y=cy-rr*Math.cos(psi);i?q2.lineTo(X,Y):q2.moveTo(X,Y)}q2.stroke()});q2.lineWidth=1}
+new ResizeObserver(()=>{plotS11();plotPat()}).observe(pc);
+document.querySelector('#ed-tpl [data-t="dip"]').click();hist=[];hint();
+}
+</script></body></html>

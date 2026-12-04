@@ -31,4 +31,7 @@ ed = (HEAD.replace('<title>Curso de antenas', '<title>Editor de antenas en PCB')
       + open('editor/editor_body.html', encoding='utf-8').read()
       + '<script>' + open('editor/mom.js').read() + '</script><script>' + open('editor/editor_app.js').read() + '</script></body></html>')
 open('../docs/editor.html', 'w', encoding='utf-8').write(ed)
+# copia en la raíz: funciona con Pages desde / o desde /docs
+for n, t in (('index.html', out), ('editor.html', ed)):
+    open('../' + n, 'w', encoding='utf-8').write(t)
 print('docs/editor.html', len(ed), 'bytes')
