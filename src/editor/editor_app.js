@@ -20,8 +20,10 @@ function draw(){[W,H]=[cv.clientWidth,cv.clientHeight];c.clearRect(0,0,W,H);cons
  if(s*0.01>=6){c.strokeStyle=ln;c.lineWidth=1;c.beginPath();for(let x=Math.ceil(-BW()*50);x<=BW()*50;x++){const X=W/2+x*0.01*s;c.moveTo(X,y0);c.lineTo(X,y0+BH()*s)}for(let y=Math.ceil(-BH()*50);y<=BH()*50;y++){const Y=H/2-y*0.01*s;c.moveTo(x0,Y);c.lineTo(x0+BW()*s,Y)}c.stroke()}
  c.strokeStyle=mut;c.lineWidth=1;c.strokeRect(x0,y0,BW()*s,BH()*s);
  const wpx=Math.max(2,TW()*s);c.lineCap='round';c.lineJoin='round';
- wires.forEach((w,wi)=>{const cu=res&&res.cur[wi];
-  if(cu){for(let i=0;i<cu.pts.length-1;i++){const a=toP(cu.pts[i]),b=toP(cu.pts[i+1]),v=(cu.I[i]+cu.I[i+1])/2/res.Imax;c.strokeStyle=`rgba(224,17,95,${0.3+0.7*v})`;c.lineWidth=wpx+5*v;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}}
+ const gd=GND();if(gd){const a=toP([gd.x0,gd.y1]);c.fillStyle='rgba(201,138,58,0.35)';c.fillRect(a[0],a[1],(gd.x1-gd.x0)*s,(gd.y1-gd.y0)*s);c.fillStyle=mut;c.font='12px Red Hat Text,sans-serif';c.fillText('plano de tierra',a[0]+4,a[1]+14)}
+ if(res&&res.cur){c.lineCap='round';res.cur.forEach(sg=>{if(sg.g){c.strokeStyle=`rgba(224,17,95,${0.15+0.6*sg.I/res.Imax})`;c.lineWidth=1.5}else{c.strokeStyle=`rgba(224,17,95,${0.3+0.7*sg.I/res.Imax})`;c.lineWidth=wpx+5*sg.I/res.Imax}const a=toP(sg.a),b=toP(sg.b);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()})}
+ wires.forEach((w,wi)=>{const cu=null;
+  if(res&&res.cur){}
   else{c.strokeStyle='#c98a3a';c.lineWidth=wpx;c.beginPath();w.pts.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}
   if(mode==='move')w.pts.forEach(p=>{const q=toP(p);c.fillStyle='#fff';c.strokeStyle=blu;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],5,0,7);c.fill();c.stroke()})});
  c.fillStyle=ink;c.font='bold 11px Red Hat Text,sans-serif';c.textAlign='center';wires.forEach(w=>{for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L*s<26)continue;const pa=toP(a),pb=toP(b),mx=(pa[0]+pb[0])/2,my=(pa[1]+pb[1])/2,hz=Math.abs(pb[0]-pa[0])>Math.abs(pb[1]-pa[1]);const t=fmt(L*1000,0);const tx=mx+(hz?(Math.hypot(mx-(feed?toP(feed.p)[0]:-1e9),my-(feed?toP(feed.p)[1]:-1e9))<40?40:0):(mx>W/2?-18:18)),ty=my+(hz?16:4);c.fillStyle='rgba(0,0,0,0.55)';const tw=c.measureText(t).width+6;c.fillRect(tx-tw/2,ty-10,tw,13);c.fillStyle='#fff';c.fillText(t,tx,ty)}});c.textAlign='left';
@@ -53,25 +55,63 @@ function shape(La){const bw=BW(),bh=BH(),m=Math.max(0.003,2*TW()),xa=bw/2-m,ya=b
  const pts=[...R.slice(1).map(q=>[-q[0],q[1]]).reverse(),...R.slice(1)];return{pts:pts.map(q=>[q[0],q[1]]),kind:'dipolo en meandro'}}
 function yagi(Ld){const l=lam(),s=0.2*l;return[{pts:[[-Ld,0],[Ld,0]]},{pts:[[-0.255*l,-s],[0.255*l,-s]]},{pts:[[-0.22*l,s],[0.22*l,s]]}]}
 
+
+/* F invertida y monopolo sobre el plano de tierra de la tarjeta */
+function ifaGeo(La,sx){const g=GND();if(!g)return null;const m=Math.max(0.001,TW()),yg=g.y1,ha=BH()/2-yg-m;if(ha<0.0015)return null;
+ const hA=Math.min(ha,lam()/KF()/16),x0=-BW()/2+m,xf=x0+sx,xmax=BW()/2-m;if(xf>=x0+La-0.001)return null;
+ let arm=[[x0,yg+hA],[xf,yg+hA]];const run=xmax-x0;
+ if(La<=run)arm.push([x0+La,yg+hA]);else{const down=La-run,maxd=hA-Math.max(0.0015,2*TW());if(down>maxd)return null;arm.push([xmax,yg+hA],[xmax,yg+hA-down])}
+ return{ws:[{pts:[[x0,yg],[x0,yg+hA]]},{pts:[[xf,yg],[xf,yg+hA]]},{pts:arm}],fd:{wi:1,p:[xf,yg+hA*0.25]},kind:`F invertida (brazo ${fmt(La*1000,1)} mm, toma a ${fmt(sx*1000,1)} mm del corto, altura ${fmt(hA*1000,1)} mm)`}}
+function monoGeo(La){const g=GND();if(!g)return null;const m=Math.max(0.001,TW()),yg=g.y1,ha=BH()/2-yg-m;if(ha<0.003)return null;
+ const up=Math.min(La,ha),side=La-up,xmax=BW()/2-m;if(side>xmax)return null;const pts=[[0,yg],[0,yg+up]];if(side>0)pts.push([side,yg+up]);
+ return{ws:[{pts}],fd:{wi:0,p:[0,yg+Math.min(up*0.08,0.003)]},kind:side>0?`monopolo doblado en L (${fmt(La*1000,1)} mm)`:`monopolo recto de ${fmt(La*1000,1)} mm`}}
+function tuneLen(make,lo,hi,f){let prev=null,br=null;const N=14;
+ for(let i=0;i<=N;i++){const La=lo+(hi-lo)*i/N,g=make(La);if(!g)break;const z=zAt(g.ws,g.fd,f,true);const e={La,g,z};if(prev&&prev.z&&z&&prev.z[1]<0&&z[1]>=0){br=[prev,e];break}prev=e}
+ if(!br)return prev?{...prev,res:false}:null;let [a,b]=br;for(let k=0;k<9;k++){const La=(a.La+b.La)/2,g=make(La);if(!g)break;const z=zAt(g.ws,g.fd,f,true);if(!z)break;const e={La,g,z};if(z[1]<0)a=e;else b=e}
+ const e=Math.abs(a.z[1])<Math.abs(b.z[1])?a:b;return{...e,res:true}}
+
 /* ---------- MoM wrappers ---------- */
-const KF=()=>1+(+$('ed-k').value||0)/100; // corrección por material: se simula a f·KF
+const EPS=()=>{const m=$('ed-mat').value;return m==='air'?1:m==='fr4'?1.6:Math.max(1,+$('ed-eps').value||1)};
+const KF=()=>Math.sqrt(EPS()); // medio efectivo: Z(f) = Z_aire(f·√εeff)/√εeff
+const GND=()=>{const t=$('ed-t').value;if(!(t==='ifa'||t==='mono'||$('ed-g').checked))return null;const gh=Math.min(BH()*0.95,+$('ed-gh').value/100);return{x0:-BW()/2,x1:BW()/2,y0:-BH()/2,y1:-BH()/2+gh}};
 const CU=()=>$('ed-cu').value;
 const RAD=()=>CU()==='wire'?TW()/2:TW()/4;
 const Rp=f=>{const Rs=Math.sqrt(Math.PI*f*4e-7*Math.PI/5.8e7);return CU()==='wire'?Rs/(Math.PI*TW()):Rs/(2*(TW()+(+CU())*1e-6))};
-function discretize(ws,fd,fmax){const step=Math.max(Math.min(299792458/(fmax*KF())/40,0.02),TW()*1.5);let fu=null;
- const out=ws.map(w=>{const P=[w.pts[0]];for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-6)continue;const n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
-  if(P.length===2)P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);return{pts:P}}).filter(w=>w.pts.length>2);
- const model=MOM.build(out,RAD());
- if(fd){let best=1e9;model.U.forEach((u,i)=>{if(u.wi!==fd.wi)return;const d=Math.hypot(u.p[0]-fd.p[0],u.p[1]-fd.p[1]);if(d<best){best=d;fu=i}})}
- return{model,fu,out}}
+function projSeg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-18;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const q=[a[0]+t*dx,a[1]+t*dy];return{q,t,d:Math.hypot(q[0]-p[0],q[1]-p[1])}}
+function discretize(ws,fd,fmax,coarse){const lamE=299792458/(fmax*KF()),step=Math.max(Math.min(lamE/40,0.02),TW()*1.5);let fu=null;
+ const tr=ws.map(w=>({pts:w.pts.map(p=>p.slice())})),tol=2e-5,g=GND(),bx={top:[],bot:[],l:[],r:[]};
+ // une puntas de trazos que tocan otro trazo (unión en T) o el plano de tierra
+ tr.forEach((w,wi)=>{[0,w.pts.length-1].forEach(ei=>{const p=w.pts[ei];
+  if(g){const inX=p[0]>=g.x0-tol&&p[0]<=g.x1+tol,inY=p[1]>=g.y0-tol&&p[1]<=g.y1+tol;if(inX&&inY){const c=[[Math.abs(p[1]-g.y1),'top'],[Math.abs(p[1]-g.y0),'bot'],[Math.abs(p[0]-g.x0),'l'],[Math.abs(p[0]-g.x1),'r']].sort((a,b)=>a[0]-b[0])[0][1];
+   if(c==='top'){p[1]=g.y1;bx.top.push(p[0])}else if(c==='bot'){p[1]=g.y0;bx.bot.push(p[0])}else if(c==='l'){p[0]=g.x0;bx.l.push(p[1])}else{p[0]=g.x1;bx.r.push(p[1])}return}}
+  let best=null;tr.forEach((o,oi)=>{for(let k=0;k<o.pts.length-1;k++){if(oi===wi&&(k===ei||k===ei-1))continue;const r=projSeg(p,o.pts[k],o.pts[k+1]);if(r.d<tol&&(!best||r.d<best.d))best={...r,oi,k}}});
+  if(best){p[0]=best.q[0];p[1]=best.q[1];const o=tr[best.oi].pts;if(best.t>1e-6&&best.t<1-1e-6)o.splice(best.k+1,0,best.q.slice())}})});
+ const out=tr.map(w=>{const P=[w.pts[0]];for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-6)continue;const n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+  if(P.length===2)P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);return{pts:P}});
+ const ntr=out.length;
+ if(g){const gw=g.x1-g.x0,gh=g.y1-g.y0,sp=Math.max(2*TW(),Math.min(lamE/(coarse?12:20),Math.min(gw,gh)/(coarse?2:3)));
+  const lin=(a,b,n)=>{const r=[];for(let i=0;i<=n;i++)r.push(a+(b-a)*i/n);return r};
+  const xs=[...new Set([...lin(g.x0,g.x1,Math.max(1,Math.round(gw/sp))),...bx.top,...bx.bot].map(v=>Math.round(v*1e6)/1e6))].sort((a,b)=>a-b);
+  const ys=[...new Set([...lin(g.y0,g.y1,Math.max(1,Math.round(gh/sp))),...bx.l,...bx.r].map(v=>Math.round(v*1e6)/1e6))].sort((a,b)=>a-b);
+  ys.forEach(y=>out.push({pts:xs.map(x=>[x,y]),gnd:1}));xs.forEach(x=>out.push({pts:ys.map(y=>[x,y]),gnd:1}));}
+ const model=MOM.build(out.map(w=>({pts:w.pts.map(p=>[Math.round(p[0]*1e7)/1e7,Math.round(p[1]*1e7)/1e7])})),RAD());
+ if(fd){let best=1e9;model.U.forEach((u,i)=>{if(u.wi!==fd.wi||u.deg!==2)return;const d=Math.hypot(u.p[0]-fd.p[0],u.p[1]-fd.p[1]);if(d<best){best=d;fu=i}})}
+ return{model,fu,out,ntr}}
 const solveAt=(model,fu,f,h)=>MOM.solve(model,f*KF(),[{u:fu,V:1}],h,Rp(f));
-function zin(sol,fu){const r=sol.I.re[fu],i=sol.I.im[fu],d=r*r+i*i;return[r/d,-i/d]}
+function zin(sol,fu){const r=sol.I.re[fu],i=sol.I.im[fu],d=r*r+i*i,k=KF();return[r/d/k,-i/d/k]}
 const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10((nr*nr+z[1]*z[1])/d)};
-function zAt(ws,fd,f){const d=discretize(ws,fd,f);if(d.fu==null)return null;return zin(solveAt(d.model,d.fu,f,H_()),d.fu)}
+function zAt(ws,fd,f,coarse){const d=discretize(ws,fd,f,coarse);if(d.fu==null)return null;return zin(solveAt(d.model,d.fu,f,H_()),d.fu)}
 function effRad(model,sol,fu,f){const Pin=0.5*sol.I.re[fu];let Pl=0;model.U.forEach((u,n)=>{const L=Math.hypot(u.q[0]-u.m[0],u.q[1]-u.m[1],u.q[2]-u.m[2]);Pl+=0.5*(sol.I.re[n]**2+sol.I.im[n]**2)*Rp(f)*L});return Pin>0?Math.max(0,1-Pl/Pin):0}
 
 /* ---------- suggest: pick a shape that fits and tune its length to X=0 ---------- */
-function suggest(){const f=F0(),l=lam();let make,lo,hi,kind;
+function suggest(){const f=F0(),l=lam(),t=$('ed-t').value;
+ if(t==='ifa'||t==='mono'){note='';const le=l/KF();let best=null;
+  if(t==='mono'){best=tuneLen(La=>monoGeo(La),0.1*le,0.4*le,f)}
+  else{for(const sx of [0.0015,0.0025,0.004,0.006,0.009,0.013]){const r=tuneLen(La=>ifaGeo(La,sx),0.12*le,0.4*le,f);if(!r)continue;r.sx=sx;if(!best||(r.res&&!best.res)||(r.res===best.res&&Math.abs(r.z[0]-50)<Math.abs(best.z[0]-50)))best=r}}
+  if(!best){$('ed-ver').className='verdict bad';$('ed-ver').textContent='No cabe: deja más espacio arriba del plano de tierra (alto de la tarjeta menos el alto del plano).';return}
+  {const keep=note;save();note=keep}wires=best.g.ws;feed=best.g.fd;note=`Sugerencia: ${best.g.kind}`+(best.res?`, sintonizada para ${fmt(f/1e6,2)} MHz.`:'. No llega a resonar en ese espacio: es la más larga que cabe.');
+  res=null;draw();run();return}
+ let make,lo,hi,kind;
  if($('ed-t').value==='yagi'){make=La=>({ws:yagi(La),kind:'Yagi de 3 elementos'});lo=0.2*l;hi=0.26*l}
  else{make=La=>{const s=shape(La);return s?{ws:[{pts:s.pts}],kind:s.kind}:null};lo=0.15*l;hi=0.9*l}
   const evalX=La=>{const g=make(La);if(!g)return{g:null};const save=wires;wires=g.ws;const fd=midFeed(0);wires=save;const z=zAt(g.ws,fd,f);return{g,fd,z}};
@@ -125,7 +165,7 @@ let job=0,timer=null;
 const schedule=(ms=250)=>{clearTimeout(timer);timer=setTimeout(run,ms)};
 function run(){const my=++job;if(!wires.length){$('ed-st').textContent='Pulsa «Calcular antena» o dibuja un trazo.';return}
  if(!feed||feed.wi>=wires.length){feed=midFeed(0)}
- const f0=F0(),h=H_(),{model,fu,out}=discretize(wires,feed,f0*1.3);
+ const f0=F0(),h=H_(),{model,fu,out,ntr}=discretize(wires,feed,f0*1.3);
  if(fu==null){$('ed-st').textContent='La conexión tiene que quedar sobre un trazo (no en una punta).';return}
  if(model.U.length>500){$('ed-st').textContent=`Demasiados segmentos (${model.U.length}). Usa menos trazo o una frecuencia más baja.`;return}
  const b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6,fs=[];for(let i=0;i<=40;i++)fs.push(f0*(0.7+0.6*i/40));if(b2>b1)for(let i=0;i<=8;i++)fs.push(b1+(b2-b1)*i/8);for(let i=0;i<=20;i++)fs.push(f0*(0.95+0.1*i/20));fs.push(f0);
@@ -134,7 +174,7 @@ function run(){const my=++job;if(!wires.length){$('ed-st').textContent='Pulsa «
   $('ed-st').textContent=`Calculando ${model.U.length} segmentos… ${Math.round(i/F.length*100)} %`;
   if(i<F.length){setTimeout(step,0);return}
   const sol=solveAt(model,fu,f0,h),z=zin(sol,fu),D=MOM.directivity(model,sol,h),er=effRad(model,sol,fu,f0);
-  let Imax=0;const cur=out.map((w,wi)=>{const I=w.pts.map(()=>0);model.U.forEach((u,j)=>{if(u.wi===wi){I[u.ni]=Math.hypot(sol.I.re[j],sol.I.im[j]);Imax=Math.max(Imax,I[u.ni])}});return{pts:w.pts,I}});
+  const SI=MOM.segCurrents(model,sol);let Imax=0;const cur=model.segs.map((sg,k)=>{const v=SI[k];Imax=Math.max(Imax,v);return{a:model.nodes[sg.a],b:model.nodes[sg.b],I:v,g:sg.wi>=ntr}});
   res={sw,z,D,h,cur,Imax,f0,er};show(performance.now()-t0,model.U.length)};
  step()}
 function quick(){if(!feed)return;const d=discretize(wires,feed,F0());if(d.fu==null)return;const z=zin(solveAt(d.model,d.fu,F0(),H_()),d.fu);
@@ -146,7 +186,7 @@ const range=(pts,th,fc)=>{ // contiguous region around fc (or best point) below 
  return[a>0?ip(a-1,a):pts[a][0],b<pts.length-1?ip(b,b+1):pts[b][0],a===0,b===pts.length-1]};
 function show(ms,N){const {sw,z,D,h,f0,er}=res,b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6;
  $('o-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('o-s').textContent=fmt(s11(z),1)+' dB';
- let fr=null;for(let i=1;i<sw.length;i++){const a=sw[i-1],b=sw[i];if(a[1][1]<0&&b[1][1]>=0){fr=a[0]+(b[0]-a[0])*(-a[1][1])/(b[1][1]-a[1][1]);break}}
+ let fr=null,bi=0;sw.forEach((p,i)=>{if(s11(p[1])<s11(sw[bi][1]))bi=i});if(s11(sw[bi][1])<-3&&bi>0&&bi<sw.length-1)fr=sw[bi][0];else{for(let i=1;i<sw.length;i++){const a=sw[i-1],b=sw[i];if(a[1][1]<0&&b[1][1]>=0){fr=a[0]+(b[0]-a[0])*(-a[1][1])/(b[1][1]-a[1][1]);break}}}
  $('o-fr').textContent=fr?fmt(fr/1e6,1)+' MHz':'fuera de '+fmt(sw[0][0]/1e6,0)+'–'+fmt(sw.at(-1)[0]/1e6,0)+' MHz';
  const r0=range(sw.map(p=>[p[0],s11(p[1])]),-10,f0);$('o-bw').textContent=r0?fmt(r0[0]/1e6,1)+'–'+fmt(r0[1]/1e6,1)+' MHz':'no baja de −10 dB sin red';
  let gm=-1e9,bt=0,bp=0;const tm=h==null?180:90;for(let a=0;a<=tm;a+=3)for(let b=0;b<360;b+=6){const g=D(a*Math.PI/180,b*Math.PI/180);if(g>gm){gm=g;bt=a;bp=b}}
@@ -173,7 +213,7 @@ function verdict(z,f,gm,dir,er,eta,ok,r1){const el=$('ed-ver'),s=s11(z),tot=er*e
 function link(){if(!res)return;const l=299792458/res.f0,p=+$('lb-tx').value+res.gr+ +$('lb-g').value- +$('lb-rx').value,m=+$('lb-m').value;
  const d=x=>{const v=l/(4*Math.PI)*10**(x/20);return v>=1000?fmt(v/1000,2)+' km':fmt(v,0)+' m'};$('lb-d').textContent=d(p-m);$('lb-d0').textContent=d(p)}
 ['lb-tx','lb-rx','lb-g','lb-m'].forEach(i=>$(i).addEventListener('input',link));
-$('ed-s1p').onclick=()=>{if(!res)return;const L=['! Diseñador de antenas — wero1414.github.io/antenas','! antena sola, sin red; corrección por material '+$('ed-k').value+' %','# MHz S RI R 50'];
+$('ed-s1p').onclick=()=>{if(!res)return;const L=['! Diseñador de antenas — wero1414.github.io/antenas','! antena sola, sin red; εeff '+EPS(),'# MHz S RI R 50'];
  res.sw.forEach(([f,z])=>{const g=cdiv([z[0]-50,z[1]],[z[0]+50,z[1]]);L.push(`${(f/1e6).toFixed(6)} ${g[0].toExponential(6)} ${g[1].toExponential(6)}`)});
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')+'\n'],{type:'text/plain'}));a.download=`antena_${fmt(res.f0/1e6,2).replace(/[^0-9]/g,'_')}MHz.s1p`;a.click()};
 
@@ -191,7 +231,10 @@ cv.addEventListener('pointermove',e=>{const p=pos(e);
  else if(drawing){const l=cur.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])>0.002){cur.push(p);draw()}}});
 function midFeedKeep(wi){const n=nearestSegIn(wi,feed.p);return n?{wi,p:n}:midFeed(wi)}
 function nearestSegIn(wi,p){const w=wires[wi];let best=null,bq=null;for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-12;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0.05,Math.min(0.95,t));const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(best==null||d<best){best=d;bq=q}}return bq}
-const endStroke=()=>{if(cur&&cur.length>1){const pts=rdp(cur,0.0015);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(L>0.005){save();wires.push({pts});if(!feed)feed=midFeed(wires.length-1);res=null;schedule()}}cur=null;draw()};
+function snapEnd(p){const tol=14/sc();let best=null;wires.forEach(w=>{for(let k=0;k<w.pts.length-1;k++){const r=projSeg(p,w.pts[k],w.pts[k+1]);if(r.d<tol&&(!best||r.d<best.d))best=r}});
+ const g=GND();if(g&&p[0]>=g.x0-tol&&p[0]<=g.x1+tol&&p[1]<=g.y1+tol&&p[1]>=g.y0-tol){const d=Math.abs(p[1]-g.y1);if(!best||d<best.d)best={q:[Math.max(g.x0,Math.min(g.x1,p[0])),g.y1],d}}
+ return best?best.q.slice():p}
+const endStroke=()=>{if(cur&&cur.length>1){const pts=rdp(cur,0.0015);pts[0]=snapEnd(pts[0]);pts[pts.length-1]=snapEnd(pts[pts.length-1]);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(L>0.005){save();wires.push({pts});if(!feed)feed=midFeed(wires.length-1);res=null;schedule()}}cur=null;draw()};
 cv.addEventListener('pointerup',()=>{if(drag){drag=null;schedule(50)}if(drawing){drawing=false;endStroke()}});
 $('ed-done').onclick=endStroke;
 $('ed-undo').onclick=()=>{const h=hist.pop();if(h){const o=JSON.parse(h);wires=o.wires;feed=o.feed;res=null;draw();schedule()}};
@@ -199,24 +242,24 @@ $('ed-clear').onclick=()=>{save();wires=[];feed=null;res=null;draw();$('ed-st').
 document.querySelectorAll('#ed-mode [data-m]').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;document.querySelectorAll('#ed-mode [data-m]').forEach(x=>x.classList.toggle('on',x===b));hint();draw()});
 $('ed-sug').onclick=()=>{$('ed-ver').className='verdict';$('ed-ver').textContent='Calculando la antena que cabe y ajustando su largo…';setTimeout(suggest,20)};
 ['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('change',()=>{wires.forEach(w=>w.pts=w.pts.map(clampB));if(feed)feed.p=clampB(feed.p);resize();schedule()}));
-['ed-f','ed-w','ed-h','ed-r','ed-cu','ed-k','ed-b1','ed-b2'].forEach(i=>$(i).addEventListener('change',()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';hint();res=null;draw();schedule()}));
+['ed-f','ed-w','ed-h','ed-r','ed-cu','ed-mat','ed-eps','ed-b1','ed-b2','ed-g','ed-gh','ed-t'].forEach(i=>$(i).addEventListener('change',()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';const t=$('ed-t').value;$('ed-ghl').style.display=(t==='ifa'||t==='mono'||$('ed-g').checked)?'':'none';$('ed-epsl').style.display=$('ed-mat').value==='custom'?'':'none';hint();res=null;draw();schedule()}));
 document.querySelectorAll('#ed-pre button').forEach(b=>b.onclick=()=>{$('ed-f').value=b.dataset.f;const bb=BANDS[b.dataset.f];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]};document.querySelectorAll('#ed-pre button').forEach(x=>x.classList.toggle('on',x===b));hint();$('ed-sug').click()});
 
 
 function tuneCfg(){if(!res)return;const f0=res.f0/1e6,b1=+$('ed-b1').value,b2=+$('ed-b2').value,r=res.msw?null:null;
  const lo=Math.floor(f0*0.8),hi=Math.ceil(f0*1.2);
- $('tu-cfg').className='verdict';$('tu-cfg').innerHTML=`<b>Configura el analizador así</b>Modo: Reflexión → Pérdida de retorno (Return Loss), y luego Carta de Smith.<br>Inicio ${lo} MHz · Fin ${hi} MHz · el máximo de puntos que dé tu equipo.<br>Calibra OSL (abierto, corto, carga) en la punta del cable que vas a conectar a la antena.<br>Marcadores: M1 en ${fmt(f0,2)} MHz, M2 en ${fmt(b1,2)} MHz, M3 en ${fmt(b2,2)} MHz. Línea límite en 10 dB.<br>Mide con la antena ya en su caja y lejos de tus manos. Lo que esperas ver según el cálculo: el mínimo en ${res.fr?fmt(res.fr/1e6,1):'—'} MHz${$('ed-k').value!=='0'?' (ya con tu corrección por material)':''}.`}
+ $('tu-cfg').className='verdict';$('tu-cfg').innerHTML=`<b>Configura el analizador así</b>Modo: Reflexión → Pérdida de retorno (Return Loss), y luego Carta de Smith.<br>Inicio ${lo} MHz · Fin ${hi} MHz · el máximo de puntos que dé tu equipo.<br>Calibra OSL (abierto, corto, carga) en la punta del cable que vas a conectar a la antena.<br>Marcadores: M1 en ${fmt(f0,2)} MHz, M2 en ${fmt(b1,2)} MHz, M3 en ${fmt(b2,2)} MHz. Línea límite en 10 dB.<br>Mide con la antena ya en su caja y lejos de tus manos. Lo que esperas ver según el cálculo: el mínimo en ${res.fr?fmt(res.fr/1e6,1):'—'} MHz${EPS()!==1?' (ya con tu εeff)':''}.`}
 function tune(){if(!res)return;const f0=res.f0/1e6,fm=+$('tu-f').value,rl=+$('tu-rl').value,R=$('tu-r').value,X=$('tu-x').value,out=$('tu-out');let h='';
  if(fm>0){const L=res.Lf,dL=L*(fm/f0-1),tip=Math.abs(dL)/2,frs=res.fr?res.fr/1e6:f0;
   if(Math.abs(fm-f0)/f0<0.003)h+=`<b>La frecuencia ya está bien</b> (a ${fmt(Math.abs(fm-f0),2)} MHz de la tuya).`;
   else if(fm<f0)h+=`<b>Está larga: corta ≈ ${fmt(tip,1)} mm en cada punta.</b> El mínimo está ${fmt(f0-fm,2)} MHz abajo de tu frecuencia. Empieza cortando la mitad (≈ ${fmt(tip/2,1)} mm por punta), mide y repite: es más fácil quitar que volver a poner.`;
   else h+=`<b>Está corta: agrega ≈ ${fmt(tip,1)} mm en cada punta.</b> El mínimo está ${fmt(fm-f0,2)} MHz arriba de tu frecuencia. Suelda alambre en las puntas o usa los trucos de abajo.`;
-  h+=` (Cálculo: el largo cambia en proporción a la frecuencia, como en un dipolo; en un meandro el cobre necesario es mayor, así que ajusta por pasos.) Tu material corre la resonancia ${fmt((frs/fm-1)*100,1)} % contra el cálculo.`;
+  h+=` (Cálculo: el largo cambia en proporción a la frecuencia, como en un dipolo; en un meandro el cobre necesario es mayor, así que ajusta por pasos.) Con tu medición, la εeff de tu material sería ${fmt(EPS()*(frs/fm)**2,3)} (ahorita uso ${fmt(EPS(),2)}).`;
   if(rl>0&&rl<10)h+=` El mínimo solo baja ${fmt(rl,1)} dB: aunque la frecuencia quede bien, falta adaptar. Mide R y X y ponlas arriba.`}
  if(R!==''&&X!==''){const z=[+R,+X],el=design(z,res.f0),m=net(el,res.f0,z);h+=`<br><br><b>Red para lo que mediste (${fmt(z[0],1)} ${z[1]<0?'−':'+'} j${fmt(Math.abs(z[1]),1)} Ω):</b> `+(el.length?el.map(e=>`${e.k==='L'?'bobina':'capacitor'} de ${fv(e)} ${e.pos==='ser'?'en serie':'entre los dos cables'}`).join(', luego ')+` (del coaxial hacia la antena, valores E24). Con eso: S11 ≈ ${fmt(s11(m.z),1)} dB.`:'ya está cerca de 50 Ω, conéctala directo.')}
  out.className='verdict'+(h?'':'');out.innerHTML=h||'Escribe lo que mides arriba.'}
 ['tu-f','tu-rl','tu-r','tu-x'].forEach(i=>$(i).addEventListener('input',tune));
-$('tu-k').onclick=()=>{if(!res||!(+$('tu-f').value>0))return;const frs=res.fr?res.fr/1e6:res.f0/1e6,k=(+$('ed-k').value||0),nk=((1+k/100)*(frs/+$('tu-f').value)-1)*100;$('ed-k').value=fmt(nk,1).replace(',','.');$('tu-f').value='';$('tu-rl').value='';$('ed-sug').click()};
+$('tu-k').onclick=()=>{if(!res||!(+$('tu-f').value>0))return;const frs=res.fr?res.fr/1e6:res.f0/1e6,ne=EPS()*(frs/+$('tu-f').value)**2;$('ed-mat').value='custom';$('ed-eps').value=ne.toFixed(3);$('ed-epsl').style.display='';$('tu-f').value='';$('tu-rl').value='';$('ed-sug').click()};
 
 
 function bwPanel(){if(!res)return;const th=+$('ed-thr').value,f0=res.f0,b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6;

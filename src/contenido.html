@@ -449,3 +449,22 @@
 <div class="scroll"><table><thead><tr><th>Libro</th><th>Nivel</th><th>Qué te da</th></tr></thead><tbody><tr><td>ARRL Antenna Book</td><td>Práctico</td><td>Cada tipo de antena con medidas para construirla, líneas, baluns, medición</td></tr><tr><td>Pozar, <em>Microwave Engineering</em></td><td>Universidad</td><td>Líneas de transmisión, carta de Smith, adaptación, guías de onda (capítulos 7, 12 y 16)</td></tr><tr><td>Balanis, <em>Antenna Theory: Analysis and Design</em></td><td>Universidad, profundo</td><td>Las integrales de los capítulos 9 y 10, arreglos, parches, límites de antenas chicas</td></tr></tbody></table></div>
 <p><strong>Programas:</strong></p>
 <ul><li><p><strong>NEC2:</strong> 4nec2 (Windows), xnec2c (Linux), necpp (Python; con él se simularon las tablas de este curso). Solo alambres.</p></li><li><p><strong><a href="https://openems.de">openEMS</a>:</strong> simulador 3D gratuito y de código abierto, para antenas de PCB con FR-4 (<a href="https://docs.openems.de">documentación</a>).</p></li><li><p><strong>KiCad:</strong> su calculadora de microstrip y CPWG.</p></li><li><p><strong>El software de tu VNA:</strong> la vista de carta de Smith es la mejor herramienta de aprendizaje de esta lista.</p></li></ul>
+
+<p><strong>Fuentes de las afirmaciones del curso, por tema:</strong></p>
+<div class="scroll"><table><thead><tr><th>Tema</th><th>Fuente</th></tr></thead><tbody>
+<tr><td>Dipolo, resistencia de radiación 73.1 Ω, imágenes sobre plano</td><td>Balanis, <i>Antenna Theory</i>, 4.ª ed., Wiley 2016, cap. 4 (antenas lineales de alambre)</td></tr>
+<tr><td>Arreglos, factor de arreglo, lóbulos de rejilla, taper</td><td>Balanis, cap. 6 (arreglos lineales, planos y circulares)</td></tr>
+<tr><td>Líneas de transmisión, Γ, ROE, λ/4, carta de Smith</td><td>Pozar, <i>Microwave Engineering</i>, 4.ª ed., Wiley 2012, cap. 2</td></tr>
+<tr><td>Microstrip y guías de onda (corte, pérdida en paredes)</td><td>Pozar, cap. 3; Hammerstad y Jensen, "Accurate Models for Microstrip Computer-Aided Design", IEEE MTT-S 1980</td></tr>
+<tr><td>Red L y adaptación</td><td>Pozar, cap. 5</td></tr>
+<tr><td>Ecuación de Friis</td><td>H. T. Friis, "A Note on a Simple Transmission Formula", Proc. IRE, 1946</td></tr>
+<tr><td>Límite de antenas chicas</td><td>L. J. Chu, "Physical Limitations of Omni-Directional Antennas", J. Appl. Phys., 1948</td></tr>
+<tr><td>Eficiencia con caja metálica</td><td>H. A. Wheeler, "The Radiansphere around a Small Antenna", Proc. IRE, 1959</td></tr>
+<tr><td>Método de momentos del simulador y del editor</td><td>R. F. Harrington, <i>Field Computation by Moment Methods</i>, 1968, cap. 4</td></tr>
+<tr><td>NEC2 (simulaciones de las tablas)</td><td>G. J. Burke y A. J. Poggio, <i>Numerical Electromagnetics Code (NEC)</i>, LLNL, 1981; biblioteca necpp</td></tr>
+<tr><td>Dipolo impreso en FR-4 (εeff 1.51 y 1.67 medidos)</td><td>AN-SOF, "Simplified modeling for microstrip antennas on ungrounded dielectric substrates", 2023</td></tr>
+<tr><td>Antena del ESP32 (F invertida en meandro)</td><td>TI AN043 (SWRA117D), "Small Size 2.4 GHz PCB Antenna"; Espressif, ESP Hardware Design Guidelines (zona libre de 15 mm)</td></tr>
+<tr><td>Bobinas NFC</td><td>S. S. Mohan et al., "Simple Accurate Expressions for Planar Spiral Inductances", IEEE JSSC, 1999; ISO/IEC 14443-2 (1.5 a 7.5 A/m)</td></tr>
+<tr><td>Analizador de cables y antenas</td><td>VIAVI, hoja de datos CellAdvisor JD720C; mediciones propias en un JD723C</td></tr>
+</tbody></table></div>
+<p>Lo que no aparece en esta tabla sale de un cálculo mostrado en el propio texto o de una simulación cuyo script está en la carpeta <code>sim/</code> del repositorio. Si encuentras un error, abre un issue en <a href="https://github.com/wero1414/antenas/issues">github.com/wero1414/antenas</a>.</p>

@@ -25,12 +25,16 @@
 <label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
 <label>Banda que debe cubrir: desde (MHz)<input id="ed-b1" type="number" value="433.05" step="any"></label>
 <label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
-<label>Tipo de antena<select id="ed-t"><option value="auto">La que quepa</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
+<label>Material alrededor<select id="ed-mat"><option value="air">Aire (alambre suelto)</option><option value="fr4">PCB FR-4 de 1.6 mm (εeff ≈ 1.6)</option><option value="custom">Calibrado por mí (εeff)</option></select></label>
+<label id="ed-epsl" style="display:none">εeff calibrada<input id="ed-eps" type="number" value="1.6" step="0.01" min="1" max="5"></label>
+<label>Tipo de antena<select id="ed-t"><option value="auto">Dipolo: la forma que quepa (sin tierra)</option><option value="ifa">F invertida sobre la tierra de la tarjeta (como el ESP32)</option><option value="mono">Monopolo sobre la tierra de la tarjeta</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
+<label><span style="color:var(--ink)"><input id="ed-g" type="checkbox"> La tarjeta tiene plano de tierra</span></label>
+<label id="ed-ghl" style="display:none">Alto del plano de tierra, desde abajo (cm)<input id="ed-gh" type="number" value="6" step="0.5" min="0.5"></label>
 </div>
 <details><summary>Conductor y material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
 <label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
-<label>Corrección por material (%)<input id="ed-k" type="number" value="0" step="0.5" min="0" max="40"></label></div>
-<p class="exp">Corrección por material: este cálculo es en el aire. El FR-4, la caja de plástico o un recubrimiento bajan la resonancia. No hay un número fijo, así que se calibra: construye una, mide dónde resuena y pon aquí (f calculada ÷ f medida − 1) × 100. Desde ese momento los diseños ya salen corregidos para tu material.</p>
+</div>
+<p class="exp">Material: una pista sobre FR-4 resuena más abajo que el mismo cobre en el aire, porque parte del campo pasa por el material. Se modela como si la antena estuviera en un medio de permitividad efectiva εeff: Z(f) = Z<sub>aire</sub>(f·√εeff)/√εeff. Para pista de 2 mm sobre FR-4 de 1.6 mm, dos dipolos medidos dieron εeff = 1.51 y 1.67 (AN-SOF, 2023); por eso 1.6. Con otro ancho, grosor o material cambia: mide una antena y en el paso 6 pulsa «Guardar como calibración». No incluye la pérdida del FR-4 (tan δ ≈ 0.02), que baja la eficiencia.</p>
 <p class="exp">2 mm sirve para alambre de cobre de calibre 12 o una pista de PCB de 2 mm. Una pista más angosta resuena casi igual pero tiene menos ancho de banda.</p></details>
 <div class="row"><button type="button" id="ed-sug" class="on">Calcular antena</button></div>
 
@@ -72,7 +76,7 @@
 <label>Opcional: X medida en tu frecuencia (Ω)<input id="tu-x" type="number" step="0.1"></label>
 </div>
 <div class="verdict" id="tu-out" style="margin-top:10px">—</div>
-<div class="row"><button type="button" id="tu-k">Guardar esta diferencia como corrección por material y recalcular</button></div>
+<div class="row"><button type="button" id="tu-k">Guardar como calibración del material (εeff) y recalcular</button></div>
 <details><summary>Trucos para mover la frecuencia sin rehacer la antena</summary><ul class="steps">
 <li><b>Bajar la frecuencia</b> (la antena está corta): suelda un tramo de alambre en cada punta; o pon una gota grande de estaño en cada punta, que agrega un poco de capacidad (mueve poco, solo para ajustes finos); o dobla las puntas hacia la tierra o el metal (más acoplamiento, baja la f y también la R).</li>
 <li><b>Subir la frecuencia</b> (la antena está larga): corta la pista con cúter, 1 mm por punta a la vez, y mide después de cada corte; en un meandro puedes puentear con estaño una vuelta del zigzag, que la acorta de golpe.</li>
@@ -98,5 +102,5 @@
 <p class="legend"><b style="background:var(--acc)"></b>vista a lo ancho<b style="background:var(--blu)"></b>vista a lo alto. Arriba = frente (lado contrario al metal).</p></details>
 
 <div class="row"><button type="button" id="ed-s1p">Descargar barrido .s1p (Touchstone)</button></div>
-<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material (FR-4, plástico) se corrige con el porcentaje que calibres midiendo una antena real. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). No permite uniones en T entre trazos. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
+<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material se modela con εeff (paso 1); calíbrala con una medición. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). Une trazos que se tocan (uniones en T) y modela el plano de tierra de la tarjeta como una rejilla de alambres. Comparado con NEC2 en una F invertida de 2.4 GHz sobre tierra de 40 × 25 mm: la resonancia sale ~2 % más abajo y la R hasta ~25 % distinta; en una unión en T simple coincide a pocos ohms. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
 </div></main>

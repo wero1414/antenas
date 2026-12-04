@@ -13,12 +13,24 @@ function piece(A,B,P,a,k){
   return[re/(4*Math.PI),im/(4*Math.PI)];
 }
 function mid(p,q){return[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2]}
-// wires: [{pts:[[x,y],...]}], returns model with unknowns at interior nodes
+// wires: [{pts:[[x,y],...]}] (ya discretizados). Une nodos que coinciden entre alambres (uniones en T, en X, plano en rejilla).
+// Incógnitas: en cada nodo con k segmentos hay k-1 funciones de corriente, del segmento 0 a cada uno de los demás.
 function build(wires,a){
-  const U=[]; // each unknown: {pm,p,pp, wi, ni}
-  wires.forEach((w,wi)=>{const P=w.pts.map(q=>[q[0],q[1],0]);for(let n=1;n<P.length-1;n++)U.push({m:mid(P[n-1],P[n]),p:P[n],q:mid(P[n],P[n+1]),a0:P[n-1],a1:P[n+1],wi,ni:n})});
-  return{U,a};
+  const nodes=[],key=new Map(),segs=[],adj=[];
+  const nid=q=>{const k=Math.round(q[0]*1e6)+','+Math.round(q[1]*1e6)+','+Math.round((q[2]||0)*1e6);if(!key.has(k)){key.set(k,nodes.length);nodes.push([q[0],q[1],q[2]||0]);adj.push([])}return key.get(k)};
+  wires.forEach((w,wi)=>{for(let i=0;i<w.pts.length-1;i++){const A=nid(w.pts[i]),B=nid(w.pts[i+1]);if(A===B)continue;const s=segs.length;segs.push({a:A,b:B,wi});adj[A].push(s);adj[B].push(s)}});
+  const U=[];const other=(s,n)=>segs[s].a===n?segs[s].b:segs[s].a;
+  adj.forEach((L,n)=>{if(L.length<2)return;const s0=L[0];for(let k=1;k<L.length;k++){const si=L[k],P=nodes[n],A0=nodes[other(s0,n)],A1=nodes[other(si,n)];
+    U.push({m:mid(A0,P),p:P,q:mid(P,A1),a0:A0,a1:A1,node:n,s0,si,wi:segs[si].wi,deg:L.length})}});
+  return{U,a,nodes,segs,adj};
 }
+// corriente en cada segmento (promedio de sus dos mitades), con signo según el sentido a->b del segmento
+function segCurrents(model,sol){const {U,segs}=model,out=segs.map(()=>[0,0,0,0]);
+  U.forEach((u,n)=>{const ir=sol.I.re[n],ii=sol.I.im[n];
+    const add=(s,sg)=>{const S=segs[s],half=S.a===u.node?0:2;out[s][half]+=sg*ir;out[s][half+1]+=sg*ii};
+    // s0: corriente entra al nodo; si: sale del nodo. Sentido positivo del segmento: a->b
+    add(u.s0,segs[u.s0].b===u.node?1:-1);add(u.si,segs[u.si].a===u.node?1:-1)});
+  return out.map(v=>Math.hypot((v[0]+v[2])/2,(v[1]+v[3])/2))}
 const mir=(p,h)=>[p[0],p[1],-2*h-p[2]];
 function solve(model,f,feeds,h,Rp){ // feeds: [{u:index,V}] ; h=null -> free space
   const {U,a}=model,N=U.length,k=2*Math.PI*f/C0,w=2*Math.PI*f;
@@ -33,11 +45,13 @@ function solve(model,f,feeds,h,Rp){ // feeds: [{u:index,V}] ; h=null -> free spa
       let zr=0,zi=0;
       for(const sg of imgs){
         const T=sg===1?(x=>x):(x=>mir(x,h));
-        // vector term: jωμ ΔLm·ΔLn ψ(n,m); ψ normalized by |ΔLn|
-        const s1=piece(T(un.m),T(un.p),um.p,a,k),s2=piece(T(un.p),T(un.q),um.p,a,k);
-        const dN=sg===1?dLn:[dLn[0],dLn[1],-dLn[2]],dot=(dLm[0]*dN[0]+dLm[1]*dN[1]+dLm[2]*dN[2])/lenN;
-        const vr=s1[0]+s2[0],vi=s1[1]+s2[1];
-        zr+=sg*(-w*MU*dot*vi); zi+=sg*(w*MU*dot*vr);
+        // término vectorial: corriente uniforme en las dos mitades de la base de n (con su propia dirección),
+        // probado con la integral de línea de A sobre las dos mitades de la base de m (evaluada en sus puntos medios)
+        let vr=0,vi=0;
+        for(const [t0,t1] of [[um.m,um.p],[um.p,um.q]]){const P=mid(t0,t1),dl=[t1[0]-t0[0],t1[1]-t0[1],t1[2]-t0[2]];
+          for(const [h0,h1] of [[un.m,un.p],[un.p,un.q]]){const A=T(h0),B=T(h1),L=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]);if(L<1e-12)continue;
+            const c=(dl[0]*(B[0]-A[0])+dl[1]*(B[1]-A[1])+dl[2]*(B[2]-A[2]))/L,g=piece(A,B,P,a,k);vr+=c*g[0];vi+=c*g[1]}}
+        zr+=sg*(-w*MU*vi); zi+=sg*(w*MU*vr);
         // scalar term: (1/jωε)[ψ(n+,m+)-ψ(n-,m+)-ψ(n+,m-)+ψ(n-,m-)], cells normalized by their length
         const pp=piece(T(un.p),T(un.a1),um.q,a,k),mp=piece(T(un.a0),T(un.p),um.q,a,k),pm=piece(T(un.p),T(un.a1),um.m,a,k),mm=piece(T(un.a0),T(un.p),um.m,a,k);
         const sr=pp[0]/cp-mp[0]/cm-pm[0]/cp+mm[0]/cm, si=pp[1]/cp-mp[1]/cm-pm[1]/cp+mm[1]/cm;
@@ -72,6 +86,6 @@ function directivity(model,sol,h){ // returns function(th,ph)->dBi, plus Prad-no
   const nt=36,np=72;let tot=0;const tmax=h==null?Math.PI:Math.PI/2;
   for(let i=0;i<nt;i++){const th=(i+0.5)*tmax/nt;for(let j=0;j<np;j++){const ph=(j+0.5)*2*Math.PI/np;tot+=farU(model,sol,h,th,ph)*Math.sin(th)*(tmax/nt)*(2*Math.PI/np)}}
   return (th,ph)=>{if(h!=null&&th>Math.PI/2)return-Infinity;const u=farU(model,sol,h,th,ph);return 10*Math.log10(4*Math.PI*u/tot)}}
-const api={build,solve,directivity,farU,C0};
+const api={build,solve,directivity,farU,segCurrents,C0};
 if(typeof module!=='undefined')module.exports=api;else root.MOM=api;
 })(this);
