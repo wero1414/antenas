@@ -32,7 +32,7 @@ function segCurrents(model,sol){const {U,segs}=model,out=segs.map(()=>[0,0,0,0])
     add(u.s0,segs[u.s0].b===u.node?1:-1);add(u.si,segs[u.si].a===u.node?1:-1)});
   return out.map(v=>Math.hypot((v[0]+v[2])/2,(v[1]+v[3])/2))}
 const mir=(p,h)=>[p[0],p[1],-2*h-p[2]];
-function solve(model,f,feeds,h,Rp){ // feeds: [{u:index,V}] ; h=null -> free space
+function solve(model,f,feeds,h,Rp,loads){ // feeds: [{u:index,V}] ; h=null -> free space
   const {U,a}=model,N=U.length,k=2*Math.PI*f/C0,w=2*Math.PI*f;
   const Zr=new Float64Array(N*N),Zi=new Float64Array(N*N);
   const cf=1/(w*EPS); // 1/(jωε) = -j cf
@@ -60,6 +60,7 @@ function solve(model,f,feeds,h,Rp){ // feeds: [{u:index,V}] ; h=null -> free spa
       }
       if(m===n&&Rp)zr+=Rp*lenN;
       Zr[m*N+n]=zr;Zi[m*N+n]=zi;}}
+  if(loads)for(const L of loads){Zr[L.u*N+L.u]+=L.R;Zi[L.u*N+L.u]+=L.X}
   const Vr=new Float64Array(N),Vi=new Float64Array(N);for(const fd of feeds)Vr[fd.u]+=fd.V;
   const I=csolve(Zr,Zi,Vr,Vi,N);
   return{I,k};

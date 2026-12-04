@@ -29,7 +29,7 @@ function draw(){[W,H]=[cv.clientWidth,cv.clientHeight];c.clearRect(0,0,W,H);cons
  c.fillStyle=ink;c.font='bold 11px Red Hat Text,sans-serif';c.textAlign='center';wires.forEach(w=>{for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L*s<26)continue;const pa=toP(a),pb=toP(b),mx=(pa[0]+pb[0])/2,my=(pa[1]+pb[1])/2,hz=Math.abs(pb[0]-pa[0])>Math.abs(pb[1]-pa[1]);const t=fmt(L*1000,0);const tx=mx+(hz?(Math.hypot(mx-(feed?toP(feed.p)[0]:-1e9),my-(feed?toP(feed.p)[1]:-1e9))<40?40:0):(mx>W/2?-18:18)),ty=my+(hz?16:4);c.fillStyle='rgba(0,0,0,0.55)';const tw=c.measureText(t).width+6;c.fillRect(tx-tw/2,ty-10,tw,13);c.fillStyle='#fff';c.fillText(t,tx,ty)}});c.textAlign='left';
  if(cur&&cur.length){c.strokeStyle=blu;c.lineWidth=wpx;c.beginPath();cur.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}
  if(feed){const q=toP(feed.p);c.fillStyle='#fff';c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],9,0,7);c.fill();c.stroke();c.fillStyle='#121826';c.font='bold 13px Red Hat Text,sans-serif';c.textAlign='center';c.fillText('~',q[0],q[1]+4);c.textAlign='left'}
- c.fillStyle=mut;c.font='12px Red Hat Text,sans-serif';c.fillText(`${fmt(BW()*100,1)} × ${fmt(BH()*100,1)} cm`+(H_()!=null?` · placa a ${fmt(H_()*1000,0)} mm detrás`:''),x0+4,y0-6>10?y0-6:y0+14)}
+ c.fillStyle=mut;c.font='12px Red Hat Text,sans-serif';c.fillText(`${fmt(F0()/1e6,2)} MHz · ${fmt(BW()*100,1)} × ${fmt(BH()*100,1)} cm`+(H_()!=null?` · placa a ${fmt(H_()*1000,0)} mm detrás`:'')+(EPS()!==1?` · εeff ${fmt(EPS(),2)}`:''),x0+4,y0-6>10?y0-6:y0+14)}
 const resize=()=>{cv.style.height=Math.round(Math.max(200,Math.min(520,cv.clientWidth*BH()/BW()+30)))+'px';fit(cv,c);draw()};
 new ResizeObserver(resize).observe(cv);
 
@@ -79,7 +79,7 @@ function tuneLen(make,lo,hi,f){let prev=null,br=null;const N=14;
  const e=Math.abs(a.z[1])<Math.abs(b.z[1])?a:b;return{...e,res:true}}
 
 /* ---------- MoM wrappers ---------- */
-const EPS=()=>{const m=$('ed-mat').value;return m==='air'?1:m==='fr4'?1.6:Math.max(1,+$('ed-eps').value||1)};
+const EPS=()=>{const m=$('ed-mat').value;return m==='air'?1:m==='fr4'?1.6:Math.min(6,Math.max(1,+$('ed-eps').value||1))};
 const KF=()=>Math.sqrt(EPS()); // medio efectivo: Z(f) = Z_aire(f·√εeff)/√εeff
 const GND=()=>{const t=$('ed-t').value;if(!(t==='ifa'||t==='mifa'||t==='mono'||$('ed-g').checked))return null;const gh=Math.min(BH()*0.95,+$('ed-gh').value/100);return{x0:-BW()/2,x1:BW()/2,y0:-BH()/2,y1:-BH()/2+gh}};
 const CU=()=>$('ed-cu').value;
