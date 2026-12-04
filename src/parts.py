@@ -586,4 +586,50 @@ const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10
  const res=1.5e8*vf/sp,one=a*L;$('dt-res').textContent=res<1?fmt(res*100,1)+' cm':fmt(res,2)+' m';$('dt-max').textContent=fmt((n-1)*res,1)+' m';$('dt-one').textContent=fmt(one,2)+' dB';
  const m=rl+2*one;$('dt-rl').textContent=fmt(m,1)+' dB (ROE '+fmt((1+10**(-m/20))/(1-10**(-m/20)),2)+' en vez de '+fmt((1+10**(-rl/20))/(1-10**(-rl/20)),2)+')'};
  ['dt-s','dt-v','dt-n','dt-a','dt-L','dt-r'].forEach(i=>$(i).addEventListener('input',calc));calc()}}
+
+/* Array */
+{const cv=$('ar-cv');if(cv){let mode='bf';
+ const amps=(N,t)=>{const a=[];for(let n=0;n<N;n++){if(t==='u')a.push(1);else if(t==='c')a.push(Math.cos(Math.PI*(n-(N-1)/2)/N));else{let c=1;for(let k=0;k<n;k++)c=c*(N-1-k)/(k+1);a.push(c)}}return a};
+ const calc=()=>{const N=+$('ar-n').value,d=+$('ar-d').value,ang=+$('ar-a').value,t=$('ar-t').value,el=$('ar-e').value,f=+$('ar-f').value*1e6,H=+$('ar-h').value;
+  const a=amps(N,t),k=2*Math.PI,u0=mode==='tilt'?-Math.sin(ang*Math.PI/180):Math.sin(ang*Math.PI/180),beta=-k*d*u0;
+  const AF=u=>{let re=0,im=0;for(let n=0;n<N;n++){const p=n*(k*d*u+beta);re+=a[n]*Math.cos(p);im+=a[n]*Math.sin(p)}return re*re+im*im};
+  const EPc=al=>el==='iso'?1:el==='dip'?Math.cos(al)**2:(Math.cos(al)>0?Math.cos(al)**2:0.001);// power, cut plane, al from front
+  const P=al=>AF(Math.sin(al))*EPc(al);
+  // directivity 3D: axis = z, u = cos(theta); front = +x
+  let tot=0,mx=0;const nt=180,np=72;for(let i=0;i<nt;i++){const th=(i+0.5)*Math.PI/nt,u=Math.cos(th),af=AF(u);for(let j=0;j<np;j++){const ph=(j+0.5)*2*Math.PI/np;let ep=1;if(el==='dip')ep=Math.sin(th)**2;else if(el==='pan'){const x=Math.sin(th)*Math.cos(ph);ep=x>0?x*x:0.001}const v=af*ep;tot+=v*Math.sin(th);if(v>mx)mx=v}}
+  tot*=(Math.PI/nt)*(2*Math.PI/np);const D=10*Math.log10(4*Math.PI*mx/tot);
+  // cut pattern
+  const M=720,pat=[];let pm=0,pi=0;for(let i=0;i<M;i++){const al=-Math.PI+2*Math.PI*i/M,v=P(al);pat.push(v);if(Math.abs(al)<=Math.PI/2+1e-9&&v>pm*1.000001){pm=v;pi=i}}const front=i=>Math.abs(-180+360*i/M)<90;
+  const db=v=>10*Math.log10(Math.max(v/pm,1e-6)),alAt=i=>-180+360*i/M;
+  let l=pi,r=pi;while(db(pat[(l-1+M)%M])>-3&&r-l<M)l--;while(db(pat[(r+1)%M])>-3&&r-l<M)r++;const bw=(r-l+1)*360/M;
+  let ln=pi;while(pat[(ln-1+M)%M]<pat[(ln+M)%M]&&pi-ln<M/2)ln--;let rn=pi;while(pat[(rn+1)%M]<pat[rn%M]&&rn-pi<M/2)rn++;
+  let sl=-Infinity;for(let i=0;i<M;i++){const di=Math.min(Math.abs(i-pi),M-Math.abs(i-pi));const inside=(i>=((ln%M)+M)%M&&i<=rn%M)||di<=Math.max(pi-ln,rn-pi);if(!inside&&front(i))sl=Math.max(sl,db(pat[i]))}
+  const peak=alAt(pi);
+  $('ar-nv').textContent=N;$('ar-dv').textContent=fmt(d,2)+' λ';$('ar-av').textContent=ang+'°';
+  $('ar-g').textContent=fmt(Math.abs(D)<0.05?0:D,1)+' dBi';$('ar-bw').textContent=bw>=359?'no hay haz':fmt(bw,1)+'°';$('ar-sl').textContent=N<2?'—':Number.isFinite(sl)&&sl>-60?fmt(sl,1)+' dB':'ninguno visible';
+  const pk=mode==='tilt'?-peak:peak;$('ar-xl').textContent=mode==='tilt'?'Haz principal (positivo = hacia abajo)':'Haz principal';$('ar-pk').textContent=fmt(pk,1)+'°';
+  const gl=N>1&&d>=1/(1+Math.abs(u0));
+  let st=gl?`⚠ Lóbulo de rejilla: con d = ${fmt(d,2)} λ y ${ang}° aparece otro haz igual de fuerte. Límite: d < λ/(1 + |sen ${ang}°|) = ${fmt(1/(1+Math.abs(u0)),2)} λ. `:'';
+  if(mode==='tilt'){const tilt=pk,up=pk-bw/2,dn=pk+bw/2;const g=x=>x>0.05?fmt(H/Math.tan(x*Math.PI/180),0)+' m':'hasta el horizonte';
+   st+=tilt>0?`Desde ${fmt(H,0)} m de altura el centro del haz toca el suelo a ${g(tilt)}; el borde de arriba (−3 dB) a ${g(up)} y el de abajo a ${g(dn)}. Suelo plano, sin curvatura de la Tierra.`:'Con el haz horizontal o hacia arriba no toca el suelo: inclínalo hacia abajo (ángulo positivo).'}
+  else st+=N>1?`Aproximación ${fmt(50.8/(N*d),1)}° = 50.8° · λ/(N·d) para amplitudes iguales al frente; el ancho crece al apuntar de lado (÷ cos ψ0).`:'Con una sola antena no hay arreglo: es su patrón propio.';
+  $('ar-st').textContent=st;
+  const lam=299792458/f,ph=[];for(let n=0;n<Math.min(N,8);n++){const deg=((n*beta*180/Math.PI)%360+360)%360;ph.push(`#${n+1}: ${fmt(deg,0)}° → +${fmt(deg/360*lam*0.66*1000,1)} mm de RG-58`)}
+  $('ar-ph').textContent=N>1?`Desfase de cada antena y cable extra (VF 0.66, a ${fmt(f/1e6,2)} MHz): `+ph.join(' · ')+(N>8?' · …':'')+`. Amplitudes relativas: ${a.slice(0,8).map(x=>fmt(x/Math.max(...a),2)).join(', ')}${N>8?'…':''}.`:'';
+  // draw
+  const [c,W,Hh]=fit(cv),cx=W/2,cy=Hh/2,R=Math.min(W,Hh)/2-18,rr=v=>Math.max(0,(db(v)+30)/30)*R;
+  c.clearRect(0,0,W,Hh);c.strokeStyle=col('--line');c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';
+  for(const g of [-30,-20,-10,0]){c.beginPath();c.arc(cx,cy,Math.max(1,(g+30)/30*R),0,7);c.stroke();if(g>-30)c.fillText(g+' dB',cx+3,cy-(g+30)/30*R-2)}
+  // orientation: bf -> front up, axis horizontal; tilt -> front right, axis vertical (down = positive tilt)
+  const XY=(al,r)=>mode==='tilt'?[cx+r*Math.cos(al),cy-r*Math.sin(al)]:[cx+r*Math.sin(al),cy-r*Math.cos(al)];
+  c.beginPath();c.moveTo(...XY(0,-R));c.lineTo(...XY(0,R));c.moveTo(...XY(Math.PI/2,-R));c.lineTo(...XY(Math.PI/2,R));c.stroke();
+  if(mode==='tilt'){c.fillText('horizonte →',W-80,cy-4);c.fillText('cielo',cx+4,12);c.fillText('suelo',cx+4,Hh-4)}else{c.fillText('frente',cx+4,12);c.fillText('atrás',cx+4,Hh-4)}
+  c.strokeStyle=col('--acc');c.lineWidth=2.5;c.beginPath();pat.forEach((v,i)=>{const q=XY(alAt(i)*Math.PI/180,rr(v));i?c.lineTo(...q):c.moveTo(...q)});c.closePath();c.stroke();c.lineWidth=1;
+  // elements
+  const sp=Math.min(12,(R*0.8)/Math.max(1,N-1));c.fillStyle=col('--ink');for(let n=0;n<N;n++){const o=(n-(N-1)/2)*sp;const q=mode==='tilt'?[cx,cy+o]:[cx+o,cy];c.beginPath();c.arc(q[0],q[1],2.5,0,7);c.fill()}};
+ ['ar-n','ar-d','ar-a','ar-t','ar-e','ar-f','ar-h'].forEach(i=>$(i).addEventListener('input',calc));
+ document.querySelectorAll('#ar-mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#ar-mode button').forEach(x=>x.classList.toggle('on',x===b));
+  $('ar-hl').style.display=mode==='tilt'?'':'none';$('ar-al').textContent=mode==='tilt'?'Tilt (positivo = hacia abajo)':'Ángulo del haz';
+  if(mode==='tilt'){$('ar-n').value=8;$('ar-a').value=6;$('ar-e').value='pan';$('ar-d').value=0.8;$('ar-f').value=1950}else{$('ar-n').value=4;$('ar-a').value=0;$('ar-e').value='iso';$('ar-d').value=0.5;$('ar-f').value=433.92}calc()});
+ new ResizeObserver(calc).observe(cv)}}
 }</script>"""
