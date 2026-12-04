@@ -674,7 +674,7 @@ function kicadCopper(){ // origen en la toma, mm, y hacia abajo (KiCad). L: cobr
   // antena cortada en la toma
   wires.forEach((ww,wi)=>{if(wi!==feed.wi){for(let i=1;i<ww.pts.length;i++)L.push([K(ww.pts[i-1]),K(ww.pts[i]),tw,1]);return}
    const gm=ga/1000,e1=[feed.p[0]-u[0]*gm,feed.p[1]-u[1]*gm],e2=[feed.p[0]+u[0]*gm,feed.p[1]+u[1]*gm];
-   [[...ww.pts.slice(0,bi+1),e1],[e2,...ww.pts.slice(bi+1)]].forEach(q=>{for(let i=1;i<q.length;i++)L.push([K(q[i-1]),K(q[i]),tw,1])})});
+   const pr=q=>(q[0]-feed.p[0])*u[0]+(q[1]-feed.p[1])*u[1];[[...ww.pts.slice(0,bi+1).filter(q=>pr(q)<-gm-1e-9),e1],[e2,...ww.pts.slice(bi+1).filter(q=>pr(q)>gm+1e-9)]].forEach(q=>{for(let i=1;i<q.length;i++)L.push([K(q[i-1]),K(q[i]),tw,1])})});
   L.push([X(-ga,0),X(-c,t0),wl,0],[X(ga,0),X(c,t0),wl,0]);
   let t=t0+0.8,lastA=t0,nodeA='a0',an=3;const nodes=['a0'],pads=[];
   slots.forEach(sl=>{if(sl.pos==='sh'){const tc=t+0.75;pads.push({node:nodeA,at:X(-c,tc),w:1.0,h:1.45},{node:'2',at:X(c,tc),w:1.0,h:1.45});T.push({t:sl.lab,at:X(-c-1.2,tc),just:'right'});t+=3.0}
