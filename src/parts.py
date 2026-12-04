@@ -1,0 +1,443 @@
+HEAD = r"""<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Curso de antenas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lab notebook that explains patiently, every number shown with its origin
+   IDEA: a bench instrument panel beside a textbook page
+   PICTURE: live calculators and curves you move with your thumb
+   COLOUR and TYPE: oxford blue band, white panels, magenta for results; Red Hat Display + Text
+   LAYOUT: one reading column, sticky chapter picker, instruments inline after each idea */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#121826,#e8ecf6);--mut:light-dark(#4d5670,#a7b0c8);--band:#0b1f4b;--pan:light-dark(#f2f5fb,#0f1d42);--line:light-dark(#d5dbe8,#24345f);--acc:#e0115f;--blu:light-dark(#1f5fbf,#7fb0ff);--org:light-dark(#c4561c,#ff9a62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15;text-wrap:balance}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+"""
+
+TOP = r"""<style>
+.hero{background:var(--band);color:#fff;padding:clamp(28px,6vw,56px) max(5vw,16px) 28px}
+.hero h1{font-size:clamp(30px,6vw,48px);margin:0 0 10px;max-width:16ch}
+.hero p{margin:0;max-width:60ch;color:#c9d4f0}
+.hero .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hero .tags span{border:1px solid #3a4f86;border-radius:20px;padding:3px 12px;font-size:14px;color:#dfe6f7}
+.bar{position:sticky;top:0;z-index:5;background:var(--band);padding:8px max(5vw,16px);display:flex;gap:8px;align-items:center}
+.bar select{flex:1;font:16px "Red Hat Text",sans-serif;padding:10px;border-radius:8px;border:0;min-height:44px;background:#fff;color:#121826}
+.bar button{min-height:44px;min-width:44px;border:0;border-radius:8px;background:#1b3270;color:#fff;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:8px max(4vw,16px) 64px}
+main h2{font-size:clamp(26px,5vw,34px);margin:56px 0 12px;padding-top:12px;border-top:3px solid var(--band)}
+:root[data-theme=dark] main h2,main h2{border-color:light-dark(var(--band),#3a4f86)}
+main h3{font-size:21px;margin:28px 0 8px;color:var(--blu)}
+p,li{max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+th{background:var(--pan);font-weight:600}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+code{background:var(--pan);padding:1px 5px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+a{color:var(--blu)}
+.eq{background:var(--pan);border-radius:10px;padding:10px 12px;margin:12px 0;overflow-x:auto;font-size:19px}
+.eq math{display:block;margin:auto}
+.dia{margin:18px 0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.dia .in{overflow-x:auto}
+.dia svg{display:block;width:100%;height:auto}
+.dia.big svg{width:760px;max-width:none}
+.dia .cap{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;background:var(--pan);color:var(--mut);font-size:14px}
+.dia .cap button{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:0 12px;font:14px "Red Hat Text",sans-serif;flex:none}
+</style>
+"""
+
+LAB = r"""<style>
+.lab{margin:22px 0;border-radius:14px;background:var(--pan);border:1px solid var(--line);padding:16px}
+.lab h4{font:700 18px "Red Hat Display",sans-serif;margin:0 0 4px}
+.lab .why{margin:0 0 12px;color:var(--mut);font-size:15px}
+.lab .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px 14px}
+.lab label{display:block;font-size:14px;color:var(--mut)}
+.lab label b{color:var(--ink);font-weight:600;float:right}
+.lab input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.lab input[type=number],.lab select{width:100%;font:16px "Red Hat Text",sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-top:12px}
+.out div{background:var(--bg);border-radius:10px;padding:8px 10px;border:1px solid var(--line)}
+.out span{display:block;font-size:13px;color:var(--mut)}
+.out strong{font:700 clamp(20px,5vw,26px) "Red Hat Display",sans-serif;color:var(--acc);white-space:nowrap}
+.lab .steps{font-size:14px;color:var(--mut);margin:10px 0 0;white-space:pre-wrap}
+.fig{position:relative;height:260px;margin-top:12px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.meter{height:18px;border-radius:9px;background:var(--line);overflow:hidden;display:flex;margin-top:10px}
+.meter i{display:block;height:100%}
+.legend{font-size:13px;color:var(--mut);margin-top:6px}
+.legend b{display:inline-block;width:14px;height:4px;vertical-align:middle;margin:0 4px 0 10px}
+</style>
+"""
+
+W = {}
+W['c2'] = r"""<div class="lab" id="lab-x"><h4>Calculadora de reactancia</h4><p class="why">Cambia la frecuencia y mira cómo sube la bobina y baja el capacitor (capítulo 2).</p>
+<div class="grid"><label>Frecuencia <b id="x-fv"></b><input id="x-f" type="range" min="1" max="3.5" step="0.005" value="2.6374"></label>
+<label>Bobina L (nH)<input id="x-l" type="number" value="10" min="0.1" step="0.1"></label>
+<label>Capacitor C (pF)<input id="x-c" type="number" value="10" min="0.1" step="0.1"></label></div>
+<div class="out"><div><span>X bobina = 2πfL</span><strong id="x-xl"></strong></div><div><span>X capacitor = 1 ÷ 2πfC</span><strong id="x-xc"></strong></div></div>
+<p class="steps" id="x-st"></p></div>"""
+
+W['c4'] = r"""<div class="lab" id="lab-lc"><h4>Resonancia LC en vivo</h4><p class="why">La curva es la reactancia total X = X<sub>L</sub> − X<sub>C</sub>. Donde cruza cero está la resonancia. Baja R y mira cómo se angosta la banda.</p>
+<div class="grid"><label>L <b id="lc-lv"></b><input id="lc-l" type="range" min="1" max="100" step="0.1" value="10"></label>
+<label>C <b id="lc-cv"></b><input id="lc-c" type="range" min="1" max="100" step="0.05" value="13.45"></label>
+<label>R en serie <b id="lc-rv"></b><input id="lc-r" type="range" min="1" max="100" step="0.5" value="50"></label></div>
+<div class="out"><div><span>f₀ = 1 ÷ 2π√(LC)</span><strong id="lc-f0"></strong></div><div><span>Q = X<sub>L</sub> ÷ R</span><strong id="lc-q"></strong></div><div><span>Ancho de banda ≈ f₀ ÷ Q</span><strong id="lc-bw"></strong></div></div>
+<div class="fig" id="lc-fig"><svg></svg></div><p class="legend"><b style="background:var(--acc)"></b>X total<b style="background:var(--mut)"></b>cero</p></div>"""
+
+W['c5'] = r"""<div class="lab" id="lab-db"><h4>Convertidor de decibeles</h4><p class="why">Escribe cualquiera de los cuatro valores (capítulo 5).</p>
+<div class="grid"><label>Proporción de potencia (×)<input id="db-r" type="number" value="2" step="any"></label><label>Decibeles (dB)<input id="db-d" type="number" step="any"></label>
+<label>Potencia (mW)<input id="db-mw" type="number" value="10" step="any"></label><label>Potencia (dBm)<input id="db-dbm" type="number" step="any"></label></div>
+<p class="steps" id="db-st"></p></div>"""
+
+W['c6'] = r"""<div class="lab" id="lab-wl"><h4>Longitud de onda</h4><p class="why">λ = c ÷ f. Dentro de un cable o una PCB la onda va más lenta y λ se acorta (capítulo 7).</p>
+<div class="grid"><label>Frecuencia (MHz)<input id="wl-f" type="number" value="433.92" step="any" min="1"></label>
+<label>Medio<select id="wl-m"><option value="1">Aire (1.00)</option><option value="0.69">Coaxial PTFE (0.69)</option><option value="0.66">Coaxial PE (0.66)</option><option value="0.548">Microstrip FR-4 (0.55)</option></select></label></div>
+<div class="out"><div><span>λ</span><strong id="wl-1"></strong></div><div><span>λ/2 (dipolo)</span><strong id="wl-2"></strong></div><div><span>λ/4 (monopolo)</span><strong id="wl-4"></strong></div><div><span>λ/10 (ya es línea)</span><strong id="wl-10"></strong></div></div></div>"""
+
+W['c7'] = r"""<div class="lab" id="lab-g"><h4>¿Cuánta potencia rebota?</h4><p class="why">Pon la impedancia de la antena y mira el cálculo de Γ paso a paso (capítulo 7.2). El cable es de 50 Ω.</p>
+<div class="grid"><label>R antena <b id="g-rv"></b><input id="g-r" type="range" min="0" max="3" step="0.005" value="1.8692"></label>
+<label>X antena <b id="g-xv"></b><input id="g-x" type="range" min="-200" max="200" step="1" value="0"></label></div>
+<div class="out"><div><span>|Γ|</span><strong id="g-g"></strong></div><div><span>Potencia que rebota</span><strong id="g-p"></strong></div><div><span>S11</span><strong id="g-s"></strong></div><div><span>ROE (VSWR)</span><strong id="g-v"></strong></div></div>
+<div class="meter"><i id="g-in" style="background:var(--blu)"></i><i id="g-back" style="background:var(--acc)"></i></div>
+<p class="legend"><b style="background:var(--blu)"></b>entra a la antena<b style="background:var(--acc)"></b>regresa al radio</p>
+<p class="steps" id="g-st"></p></div>"""
+
+W['c9'] = r"""<div class="lab" id="lab-dp"><h4>El dipolo fuera de resonancia</h4><p class="why">Simulado en NEC2: dipolo de 325.7 mm, alambre de 2 mm, espacio libre. Mueve la frecuencia (capítulo 9.3).</p>
+<label>Frecuencia <b id="dp-fv"></b><input id="dp-f" type="range" min="0" max="90" step="1" value="37"></label>
+<div class="out"><div><span>R</span><strong id="dp-r"></strong></div><div><span>X</span><strong id="dp-x"></strong></div><div><span>Se comporta como</span><strong id="dp-k" style="font-size:18px"></strong></div><div><span>Rebota en 50 Ω</span><strong id="dp-p"></strong></div></div>
+<div class="fig" id="dp-fig"><svg></svg></div><p class="legend"><b style="background:var(--blu)"></b>R<b style="background:var(--org)"></b>X<b style="background:var(--acc)"></b>frecuencia elegida</p></div>"""
+
+W['c11'] = r"""<div class="lab" id="lab-h"><h4>Altura del dipolo sobre la placa</h4><p class="why">Simulado en NEC2 a 433.92 MHz sobre placa ideal infinita, con el largo ajustado a resonancia en cada altura. Agrega pérdida real y mira dónde conviene (capítulo 11.2).</p>
+<div class="grid"><label>Altura <b id="h-hv"></b><input id="h-h" type="range" min="0" max="15" step="1" value="6"></label>
+<label>Pérdida real en serie <b id="h-lv"></b><input id="h-l" type="range" min="0" max="3" step="0.1" value="1"></label></div>
+<div class="out"><div><span>R de radiación</span><strong id="h-r"></strong></div><div><span>Largo resonante</span><strong id="h-len"></strong></div><div><span>Eficiencia</span><strong id="h-e"></strong></div><div><span>Ganancia real</span><strong id="h-g"></strong></div></div>
+<div class="fig" id="h-fig"><svg></svg></div><p class="legend"><b style="background:var(--blu)"></b>ganancia sin pérdidas<b style="background:var(--acc)"></b>ganancia con la pérdida elegida</p></div>"""
+
+W['c12'] = r"""<div class="lab" id="lab-m"><h4>Calculadora de red L</h4><p class="why">Bobina en serie con la antena y capacitor en paralelo del lado del cable (capítulo 12.1). Sirve cuando la antena es menor de 50 Ω y X = 0.</p>
+<div class="grid"><label>R antena (Ω)<input id="m-r" type="number" value="3" min="0.1" max="49.9" step="0.1"></label>
+<label>Frecuencia (MHz)<input id="m-f" type="number" value="433.92" step="any"></label>
+<label>Q de la bobina<input id="m-q" type="number" value="40" min="5" step="1"></label></div>
+<div class="out"><div><span>Q de la red</span><strong id="m-qn"></strong></div><div><span>Bobina serie</span><strong id="m-l"></strong></div><div><span>Capacitor paralelo</span><strong id="m-c"></strong></div><div><span>Eficiencia de la red</span><strong id="m-e"></strong></div></div>
+<p class="steps" id="m-st"></p></div>"""
+
+W['c14'] = r"""<div class="lab" id="lab-k"><h4>Presupuesto de enlace</h4><p class="why">Todo en dB se suma (capítulos 5 y 14). La sensibilidad la da la hoja de datos de tu receptor.</p>
+<div class="grid"><label>Transmisor (dBm)<input id="k-pt" type="number" value="10" step="any"></label><label>Ganancia antena TX (dBi)<input id="k-gt" type="number" value="2.15" step="any"></label>
+<label>Ganancia antena RX (dBi)<input id="k-gr" type="number" value="2.15" step="any"></label><label>Pérdida de cables (dB, total)<input id="k-lc" type="number" value="2" step="any"></label>
+<label>Frecuencia (MHz)<input id="k-f" type="number" value="433.92" step="any"></label><label>Distancia (m)<input id="k-d" type="number" value="100" step="any" min="1"></label>
+<label>Sensibilidad del receptor (dBm)<input id="k-s" type="number" value="-110" step="any"></label></div>
+<div class="out"><div><span>Pérdida en espacio libre</span><strong id="k-fs"></strong></div><div><span>Potencia recibida</span><strong id="k-pr"></strong></div><div><span>Margen</span><strong id="k-mg"></strong></div><div><span>Alcance en espacio libre</span><strong id="k-rg"></strong></div></div>
+<p class="steps" id="k-st"></p></div>"""
+
+JS = r"""<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('es-MX',{maximumFractionDigits:d,minimumFractionDigits:0}):'—';
+const fq=m=>m>=1000?fmt(m/1000,3)+' GHz':fmt(m,m<100?2:1)+' MHz';
+const len=m=>m>=1?fmt(m,2)+' m':m>=0.01?fmt(m*100,1)+' cm':fmt(m*1000,1)+' mm';
+const C0=299792458, TAU=2*Math.PI;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function chart(box,o){const s=box.querySelector('svg');const draw=()=>{const W=box.clientWidth,H=box.clientHeight,small=W<520;const L=small?40:52,R=12,T=12,B=30;const xs=o.x0,xe=o.x1,ys=o.y0,ye=o.y1;
+const X=v=>L+(v-xs)/(xe-xs)*(W-L-R),Y=v=>T+(ye-v)/(ye-ys)*(H-T-B);let g='';
+for(const t of o.yt){g+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(t)+4}" font-size="12" text-anchor="end" fill="var(--mut)">${t}</text>`}
+for(const t of o.xt){g+=`<text x="${X(t)}" y="${H-10}" font-size="12" text-anchor="middle" fill="var(--mut)">${small&&o.xs?o.xs(t):t}</text>`}
+if(o.xl)g+=`<text x="${W-R}" y="${H-10}" font-size="12" text-anchor="end" fill="var(--mut)">${small?'':o.xl}</text>`;
+for(const ln of o.lines()){const pts=ln.pts.filter(p=>p[1]>=ys-1e9).map(p=>`${X(p[0]).toFixed(1)},${Y(Math.max(ys,Math.min(ye,p[1]))).toFixed(1)}`).join(' ');g+=`<polyline points="${pts}" fill="none" stroke="${ln.c}" stroke-width="${ln.w||2.5}" ${ln.d?'stroke-dasharray="5 4"':''}/>`}
+const m=o.mark&&o.mark();if(m!=null)g+=`<line x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${H-B}" stroke="var(--acc)" stroke-width="2"/>`;
+s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(box);return draw}
+
+/* reactance */
+{const up=()=>{const f=10**+$('x-f').value*1e6,L=+$('x-l').value*1e-9,Cc=+$('x-c').value*1e-12;$('x-fv').textContent=fq(f/1e6);
+const xl=TAU*f*L,xc=1/(TAU*f*Cc);$('x-xl').textContent=fmt(xl,2)+' Ω';$('x-xc').textContent=fmt(xc,2)+' Ω';
+$('x-st').textContent=`2π × ${fmt(f/1e6,2)} MHz × ${$('x-l').value} nH = ${fmt(xl,2)} Ω\n1 ÷ (2π × ${fmt(f/1e6,2)} MHz × ${$('x-c').value} pF) = ${fmt(xc,2)} Ω`};
+['x-f','x-l','x-c'].forEach(i=>$(i).addEventListener('input',up));up()}
+
+/* LC resonance */
+{let L,Cc,R,f0;const calc=()=>{L=+$('lc-l').value*1e-9;Cc=+$('lc-c').value*1e-12;R=+$('lc-r').value;f0=1/(TAU*Math.sqrt(L*Cc));const q=TAU*f0*L/R;
+$('lc-lv').textContent=fmt(+$('lc-l').value,1)+' nH';$('lc-cv').textContent=fmt(+$('lc-c').value,2)+' pF';$('lc-rv').textContent=fmt(R,1)+' Ω';
+$('lc-f0').textContent=fq(f0/1e6);$('lc-q').textContent=fmt(q,2);$('lc-bw').textContent=fq(f0/q/1e6)};
+const o={x0:0.5,x1:1.5,y0:-60,y1:60,yt:[-60,-30,0,30,60],xt:[0.5,0.75,1,1.25,1.5],xs:t=>t===1?'f₀':'',xl:'× f₀',
+lines:()=>{const p=[];for(let k=0.5;k<=1.5001;k+=0.01){const w=TAU*f0*k;p.push([k,w*L-1/(w*Cc)])}return[{pts:[[0.5,0],[1.5,0]],c:'var(--mut)',w:1},{pts:p,c:'var(--acc)'}]},mark:()=>1};
+o.xs=t=>t===1?'f₀':t;const d=chart($('lc-fig'),o);const up=()=>{calc();d()};['lc-l','lc-c','lc-r'].forEach(i=>$(i).addEventListener('input',up));calc()}
+
+/* dB */
+{const st=$('db-st');const show=t=>st.textContent=t;
+$('db-r').addEventListener('input',()=>{const r=+$('db-r').value;if(r>0){const d=10*Math.log10(r);$('db-d').value=+d.toFixed(3);show(`10 × log10(${r}) = ${fmt(d,2)} dB`)}});
+$('db-d').addEventListener('input',()=>{const d=+$('db-d').value,r=10**(d/10);$('db-r').value=+r.toPrecision(4);show(`10^(${d} ÷ 10) = ×${fmt(r,4)}`)});
+$('db-mw').addEventListener('input',()=>{const m=+$('db-mw').value;if(m>0){const d=10*Math.log10(m);$('db-dbm').value=+d.toFixed(2);show(`10 × log10(${m} mW ÷ 1 mW) = ${fmt(d,2)} dBm`)}});
+$('db-dbm').addEventListener('input',()=>{const d=+$('db-dbm').value,m=10**(d/10);$('db-mw').value=+m.toPrecision(4);show(`10^(${d} ÷ 10) = ${m<0.001?m.toExponential(2):fmt(m,4)} mW`)});
+$('db-r').dispatchEvent(new Event('input'));$('db-mw').dispatchEvent(new Event('input'))}
+
+/* wavelength */
+{const up=()=>{const f=+$('wl-f').value*1e6,v=+$('wl-m').value;if(!(f>0))return;const l=C0*v/f;$('wl-1').textContent=len(l);$('wl-2').textContent=len(l/2);$('wl-4').textContent=len(l/4);$('wl-10').textContent=len(l/10)};
+$('wl-f').addEventListener('input',up);$('wl-m').addEventListener('input',up);up()}
+
+/* reflection */
+{const up=()=>{const R=Math.max(0,10**+$('g-r').value-1),X=+$('g-x').value;$('g-rv').textContent=fmt(R,1)+' Ω';$('g-xv').textContent=(X>0?'+':'')+X+' Ω';
+const nr=R-50,ni=X,dr=R+50,di=X,den=dr*dr+di*di,gr=(nr*dr+ni*di)/den,gi=(ni*dr-nr*di)/den,g=Math.hypot(gr,gi),p=g*g;
+$('g-g').textContent=fmt(g,3);$('g-p').textContent=fmt(p*100,1)+' %';$('g-s').textContent=g>1e-6?fmt(20*Math.log10(g),1)+' dB':'−∞';$('g-v').textContent=g<0.999?fmt((1+g)/(1-g),2):'∞';
+$('g-in').style.width=(100-p*100)+'%';$('g-back').style.width=(p*100)+'%';
+$('g-st').textContent=X===0?`1. Diferencia: ${fmt(R,1)} − 50 = ${fmt(R-50,1)}\n2. Suma: ${fmt(R,1)} + 50 = ${fmt(R+50,1)}\n3. Γ = ${fmt(R-50,1)} ÷ ${fmt(R+50,1)} = ${fmt(gr,3)}\n4. Potencia: ${fmt(g,3)}² = ${fmt(p,4)} → ${fmt(p*100,1)} %\n5. S11 = 10 × log10(${fmt(p,4)}) = ${g>1e-6?fmt(10*Math.log10(p),1):'−∞'} dB`:`Con X ≠ 0 la misma fórmula se hace con números complejos:\nΓ = (${fmt(R,1)} ${X<0?'−':'+'} j${Math.abs(X)} − 50) ÷ (${fmt(R,1)} ${X<0?'−':'+'} j${Math.abs(X)} + 50), |Γ| = ${fmt(g,3)}`};
+['g-r','g-x'].forEach(i=>$(i).addEventListener('input',up));up()}
+
+/* dipole sweep */
+{const S=NEC.sweep;let i;const up=()=>{i=+$('dp-f').value;const[f,R,X]=S[i];$('dp-fv').textContent=f+' MHz';$('dp-r').textContent=fmt(R,1)+' Ω';$('dp-x').textContent=(X>0?'+':'')+fmt(X,1)+' Ω';
+$('dp-k').textContent=Math.abs(X)<10?'resistencia':X<0?'capacitor':'bobina';const d=(R+50)**2+X*X,g2=((R-50)**2+X*X)/d;$('dp-p').textContent=fmt(g2*100,0)+' %'};
+const d=chart($('dp-fig'),{x0:250,x1:700,y0:-800,y1:1400,yt:[-800,-400,0,400,800,1200],xt:[300,400,500,600,700],xl:'MHz',
+lines:()=>[{pts:[[250,0],[700,0]],c:'var(--mut)',w:1},{pts:S.map(p=>[p[0],p[1]]),c:'var(--blu)'},{pts:S.map(p=>[p[0],p[2]]),c:'var(--org)'}],mark:()=>S[i][0]});
+$('dp-f').addEventListener('input',()=>{up();d()});up()}
+
+/* height */
+{const Hs=NEC.heights;let i;const up=()=>{i=+$('h-h').value;const loss=+$('h-l').value;const[h,Lm,R,G]=Hs[i];const e=R/(R+loss);
+$('h-hv').textContent=h+' mm';$('h-lv').textContent=fmt(loss,1)+' Ω';$('h-r').textContent=fmt(R,1)+' Ω';$('h-len').textContent=Lm+' mm';$('h-e').textContent=fmt(e*100,0)+' %';$('h-g').textContent=fmt(G+10*Math.log10(e),1)+' dBi'};
+const d=chart($('h-fig'),{x0:10,x1:180,y0:0,y1:10,yt:[0,2,4,6,8,10],xt:[10,50,100,150],xl:'mm sobre la placa',
+lines:()=>{const loss=+$('h-l').value;return[{pts:Hs.map(p=>[p[0],p[3]]),c:'var(--blu)'},{pts:Hs.map(p=>[p[0],p[3]+10*Math.log10(p[2]/(p[2]+loss))]),c:'var(--acc)'}]},mark:()=>Hs[i][0]});
+['h-h','h-l'].forEach(k=>$(k).addEventListener('input',()=>{up();d()}));up()}
+
+/* L match */
+{const up=()=>{const R=+$('m-r').value,f=+$('m-f').value*1e6,Qc=+$('m-q').value;if(!(R>0&&R<50&&f>0))return;const Q=Math.sqrt(50/R-1),Xs=Q*R,Xp=50/Q,L=Xs/(TAU*f),Cp=1/(TAU*f*Xp),e=R/(R+Xs/Qc);
+$('m-qn').textContent=fmt(Q,2);$('m-l').textContent=fmt(L*1e9,2)+' nH';$('m-c').textContent=fmt(Cp*1e12,1)+' pF';$('m-e').textContent=fmt(e*100,0)+' %';
+$('m-st').textContent=`1. Q = √(50 ÷ ${R} − 1) = ${fmt(Q,2)}\n2. X serie = Q × R = ${fmt(Xs,2)} Ω → L = X ÷ 2πf = ${fmt(L*1e9,2)} nH\n3. X paralelo = 50 ÷ Q = ${fmt(Xp,2)} Ω → C = 1 ÷ (2πf × X) = ${fmt(Cp*1e12,1)} pF\n4. Pérdida de la bobina = ${fmt(Xs,2)} ÷ ${Qc} = ${fmt(Xs/Qc,2)} Ω → eficiencia = ${R} ÷ ${fmt(R+Xs/Qc,2)} = ${fmt(e*100,0)} %`};
+['m-r','m-f','m-q'].forEach(i=>$(i).addEventListener('input',up));up()}
+
+/* link budget */
+{const up=()=>{const v=i=>+$(i).value;const f=v('k-f'),dk=v('k-d')/1000;if(!(f>0&&dk>0))return;const fs=20*Math.log10(dk)+20*Math.log10(f)+32.44;const pr=v('k-pt')+v('k-gt')+v('k-gr')-v('k-lc')-fs;const mg=pr-v('k-s');
+const allow=v('k-pt')+v('k-gt')+v('k-gr')-v('k-lc')-v('k-s');const rg=10**((allow-32.44-20*Math.log10(f))/20)*1000;
+$('k-fs').textContent=fmt(fs,1)+' dB';$('k-pr').textContent=fmt(pr,1)+' dBm';$('k-mg').textContent=fmt(mg,1)+' dB';$('k-rg').textContent=rg>=1000?fmt(rg/1000,1)+' km':fmt(rg,0)+' m';
+$('k-st').textContent=`FSPL = 20·log10(${fmt(dk,3)} km) + 20·log10(${f} MHz) + 32.44 = ${fmt(fs,1)} dB\nRecibida = ${v('k-pt')} + ${v('k-gt')} + ${v('k-gr')} − ${v('k-lc')} − ${fmt(fs,1)} = ${fmt(pr,1)} dBm\nEl alcance es en espacio libre, sin margen; en la vida real deja 10 a 20 dB de margen.`};
+document.querySelectorAll('#lab-k input').forEach(i=>i.addEventListener('input',up));up()}
+
+/* diagrams zoom + chapter nav */
+document.querySelectorAll('.dia button').forEach(b=>b.addEventListener('click',()=>{const d=b.closest('.dia');d.classList.toggle('big');b.textContent=d.classList.contains('big')?'Ajustar':'Ampliar'}));
+const sel=$('nav');sel.addEventListener('change',()=>{location.hash=sel.value});
+$('up').addEventListener('click',()=>window.scrollTo({top:0}));
+}
+</script>"""
+
+W['c7'] = W['c7'] + r"""
+<div class="lab" id="lab-t"><h4>Calculadora de pista en PCB (stackups de JLCPCB)</h4><p class="why">Mueve el ancho de la pista y mira cómo cambia su impedancia según la tarjeta (capítulo 7.4). Fórmulas de Hammerstad–Jensen (microstrip) y de CPWG, sin máscara; confirma con la calculadora de JLCPCB antes de fabricar.</p>
+<div class="grid"><label>Tarjeta<select id="t-s"><option value="1.53,4.5">2 capas, 1.6 mm (h 1.53 mm, εr 4.5)</option><option value="0.2,4.4">4 capas JLC7628 (h 0.2 mm, εr 4.4)</option><option value="0.1,4.1">4 capas JLC3313 (h 0.1 mm, εr 4.1)</option></select></label>
+<label>Tipo de línea<select id="t-m"><option value="ms">Microstrip (tierra solo abajo)</option><option value="cp">CPWG (tierra abajo y a los lados)</option></select></label>
+<label>Ancho de pista w <b id="t-wv"></b><input id="t-w" type="range" min="0.1" max="4" step="0.01" value="0.2"></label>
+<label id="t-gl">Hueco a tierra lateral s <b id="t-gv"></b><input id="t-g" type="range" min="0.1" max="1" step="0.01" value="0.15"></label>
+<label>Frecuencia (MHz)<input id="t-f" type="number" value="433.92" step="any"></label></div>
+<div class="out"><div><span>Z0 de la pista</span><strong id="t-z"></strong></div><div><span>Rebota al unir con 50 Ω</span><strong id="t-p"></strong></div><div><span>ε efectiva</span><strong id="t-e"></strong></div><div><span>λ/10 en la pista</span><strong id="t-l"></strong></div><div><span>Ancho para 50 Ω</span><strong id="t-50"></strong></div></div>
+<div class="fig" id="t-fig" style="height:170px"><svg></svg></div><p class="legend">Corte a escala: pista y tierras en negro, material en azul.</p></div>"""
+
+JS = JS.replace("/* diagrams zoom", r"""/* PCB trace */
+{const agm=(a,b)=>{for(let i=0;i<40;i++){const a2=(a+b)/2;b=Math.sqrt(a*b);a=a2}return a};const K=k=>Math.PI/(2*agm(1,Math.sqrt(1-k*k)));
+const ms=(w,h,er,t=0.035)=>{const dw=t/Math.PI*Math.log(1+4*Math.E/(t/h*(1/Math.tanh(Math.sqrt(6.517*w/h)))**2));w=w+dw*(1+1/Math.cosh(Math.sqrt(er-1)))/2;const u=w/h;
+const a=1+Math.log((u**4+(u/52)**2)/(u**4+0.432))/49+Math.log(1+(u/18.1)**3)/18.7,b=0.564*((er-0.9)/(er+3))**0.053;const ee=(er+1)/2+(er-1)/2*(1+10/u)**(-a*b);
+const f=6+(2*Math.PI-6)*Math.exp(-((30.666/u)**0.7528));return[60/Math.sqrt(ee)*Math.log(f/u+Math.sqrt(1+(2/u)**2)),ee]};
+const cp=(w,s,h,er)=>{const a=w/2,b=w/2+s,k=a/b,k3=Math.tanh(Math.PI*a/(2*h))/Math.tanh(Math.PI*b/(2*h));const kp=Math.sqrt(1-k*k),k3p=Math.sqrt(1-k3*k3);
+const r=K(kp)/K(k)*K(k3)/K(k3p),ee=(1+er*r)/(1+r);return[60*Math.PI/Math.sqrt(ee)/(K(k)/K(kp)+K(k3)/K(k3p)),ee]};
+const fig=$('t-fig'),sv=fig.querySelector('svg');let st={};
+const draw=()=>{const W=fig.clientWidth,H=fig.clientHeight,{w,s,h,mode}=st;const span=Math.max(w+2*(mode==='cp'?s:0)+1.2,h*3.2,1);const sc=Math.min((W-40)/span,(H-40)/(h+0.2));
+const cx=W/2,y0=24,hp=h*sc,wp=w*sc,sp=s*sc,tc=Math.max(2,0.035*sc);let g=`<rect x="10" y="${y0}" width="${W-20}" height="${hp}" fill="var(--blu)" fill-opacity="0.15"/><rect x="10" y="${y0+hp}" width="${W-20}" height="${tc}" fill="var(--ink)"/><rect x="${cx-wp/2}" y="${y0-tc}" width="${wp}" height="${tc}" fill="var(--ink)"/>`;
+if(mode==='cp'){g+=`<rect x="10" y="${y0-tc}" width="${Math.max(0,cx-wp/2-sp-10)}" height="${tc}" fill="var(--ink)"/><rect x="${cx+wp/2+sp}" y="${y0-tc}" width="${Math.max(0,W-10-(cx+wp/2+sp))}" height="${tc}" fill="var(--ink)"/>`}
+g+=`<text x="${cx}" y="${y0-tc-6}" font-size="12" text-anchor="middle" fill="var(--mut)">w = ${fmt(w,2)} mm</text><text x="14" y="${y0+hp/2+4}" font-size="12" fill="var(--mut)">${hp>16?'h = '+h+' mm':''}</text>`;
+sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(fig);
+const up=()=>{const [h,er]=$('t-s').value.split(',').map(Number),mode=$('t-m').value,w=+$('t-w').value,s=+$('t-g').value,f=+$('t-f').value;$('t-gl').style.display=mode==='cp'?'':'none';
+const [z,ee]=mode==='cp'?cp(w,s,h,er):ms(w,h,er);const g=(z-50)/(z+50);$('t-wv').textContent=fmt(w,2)+' mm';$('t-gv').textContent=fmt(s,2)+' mm';
+$('t-z').textContent=fmt(z,1)+' Ω';$('t-p').textContent=fmt(g*g*100,1)+' %';$('t-e').textContent=ee.toFixed(2);$('t-l').textContent=f>0?len(C0/(f*1e6)/Math.sqrt(ee)/10):'—';
+let lo=0.01,hi=20;for(let i=0;i<60;i++){const m=(lo+hi)/2,zz=mode==='cp'?cp(m,s,h,er)[0]:ms(m,h,er)[0];if(zz>50)lo=m;else hi=m}$('t-50').textContent=fmt(lo,2)+' mm';
+st={w,s,h,mode};draw()};['t-s','t-m','t-w','t-g','t-f'].forEach(i=>$(i).addEventListener('input',up));up()}
+
+/* diagrams zoom""")
+
+W['c8'] = r"""<div class="lab" id="lab-sq"><h4>De cuadrada a senoidal con un filtro LC</h4><p class="why">Cambia la frecuencia de corte y el número de elementos del filtro pasa-bajas Butterworth para 50 Ω, y mira qué queda de cada armónica (capítulo 8.1, caso 2).</p>
+<div class="grid"><label>Frecuencia de la cuadrada (MHz)<input id="sq-f" type="number" value="10" step="any" min="0.001"></label>
+<label>Corte del filtro <b id="sq-cv"></b><input id="sq-c" type="range" min="1" max="4" step="0.05" value="1.5"></label>
+<label>Elementos del filtro<select id="sq-n"><option value="0">Sin filtro</option><option value="3" selected>3 (C–L–C)</option><option value="5">5 (C–L–C–L–C)</option><option value="7">7</option></select></label></div>
+<div class="fig" id="sq-fig" style="height:200px"><svg></svg></div><p class="legend"><b style="background:var(--mut)"></b>cuadrada original<b style="background:var(--acc)"></b>después del filtro (forma aproximada, sin el desfase del filtro)</p>
+<div id="sq-bars"></div><p class="steps" id="sq-st"></p></div>"""
+
+JS = JS.replace("/* diagrams zoom", r"""/* square to sine */
+{const bars=$('sq-bars'),fig=$('sq-fig'),sv=fig.querySelector('svg');let H=[];
+const draw=()=>{const W=fig.clientWidth,Ht=fig.clientHeight,m=14,y0=Ht/2,A=(Ht/2-m)/1.35;let p1='',p2='';for(let i=0;i<=400;i++){const t=i/400*2;let s=0,s2=0;for(const [n,amp,g] of H){s+=amp*Math.sin(2*Math.PI*n*t);s2+=amp*g*Math.sin(2*Math.PI*n*t)}const x=m+i/400*(W-2*m);p1+=`${x.toFixed(1)},${(y0-s*A).toFixed(1)} `;p2+=`${x.toFixed(1)},${(y0-s2*A).toFixed(1)} `}
+sv.setAttribute('viewBox',`0 0 ${W} ${Ht}`);sv.innerHTML=`<line x1="${m}" x2="${W-m}" y1="${y0}" y2="${y0}" stroke="var(--line)"/><polyline points="${p1}" fill="none" stroke="var(--mut)" stroke-width="1.5"/><polyline points="${p2}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+const up=()=>{const f=+$('sq-f').value,r=+$('sq-c').value,n=+$('sq-n').value,fc=f*r;$('sq-cv').textContent=fmt(fc,2)+' MHz ('+fmt(r,2)+' × f)';H=[];let rows='';
+for(let k=1;k<=29;k+=2){const amp=4/Math.PI/k,att=n?10*Math.log10(1+(k*f/fc)**(2*n)):0,g=10**(-att/20);H.push([k,amp,g]);
+if(k<=9){const db=20*Math.log10(1/k)-att;rows+=`<div style="display:grid;grid-template-columns:5.5em 1fr 4.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0"><span>${fmt(k*f,2)} MHz</span><div class="meter" style="margin:0"><i style="width:${Math.max(0,(80+db)/80*100)}%;background:${k===1?'var(--blu)':'var(--acc)'}"></i></div><b style="text-align:right;white-space:nowrap">${fmt(db,1)} dB</b></div>`}}
+bars.innerHTML=rows;let comp='';if(n){const R=50,w=2*Math.PI*fc*1e6;const parts=[];for(let k=1;k<=n;k++){const g=2*Math.sin((2*k-1)*Math.PI/(2*n));parts.push(k%2?`C${(k+1)/2} = ${fmt(g/(w*R)*1e12,0)} pF a tierra`:(()=>{const nh=g*R/w*1e9;return `L${k/2} = ${nh>=1000?fmt(nh/1000,2)+' µH':fmt(nh,0)+' nH'} en serie`})())}comp='Componentes (Butterworth, 50 Ω): '+parts.join(' · ')}
+$('sq-st').textContent='Barras: nivel de cada armónica a la salida, comparado con la fundamental de la cuadrada (0 dB); la barra vacía es −80 dB. '+comp;draw()};
+['sq-f','sq-c','sq-n'].forEach(i=>$(i).addEventListener('input',up));up()}
+
+/* diagrams zoom""")
+
+ANIM_CSS = r"""<style>
+.sim canvas{display:block;width:100%;height:340px;background:var(--bg);border-radius:10px;border:1px solid var(--line);touch-action:pan-y}
+.sim .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sim .row button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:15px "Red Hat Text",sans-serif}
+.sim .row button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sch{background:#fff;border-radius:10px;border:1px solid var(--line);margin-top:10px}
+.sch svg{display:block;width:100%;height:auto}
+</style>"""
+
+INS = {}
+INS['open'] = ("Eso es un <strong>dipolo</strong>", r"""<div class="lab sim" id="sim-open"><h4>Experimento real: abre los cables</h4><p class="why">Dos cables de 17.3 cm conectados a una fuente real. Elige la fuente: un Arduino, un ESP32, un transmisor FS1000A de 433 MHz o un generador con amplificador. Luego abre los cables. Los números salen de NEC2, un simulador de antenas, con alambre de cobre de 1 mm. A 3 m hay un SDR (HackRF o RTL-SDR) que mide lo que llega.</p>
+<div class="row" id="op-src"><button type="button" data-s="uno" class="on">Arduino UNO</button><button type="button" data-s="esp">ESP32</button><button type="button" data-s="fs">Arduino + FS1000A</button><button type="button" data-s="gen">Generador + amp</button></div>
+<div class="grid" style="margin-top:10px" id="op-fbox"><label>Frecuencia <b id="op-fv"></b><select id="op-f"></select></label></div>
+<canvas id="op-cv" style="height:420px;margin-top:10px"></canvas>
+<div class="grid" style="margin-top:10px"><label>Ángulo entre los cables <b id="op-av"></b><input id="op-a" type="range" min="0" max="180" step="1" value="0"></label></div>
+<div class="row"><button id="op-p" type="button">Pausa</button><button type="button" data-a="0">Juntos (0°)</button><button type="button" data-a="90">90°</button><button type="button" data-a="180">Dipolo (180°)</button></div>
+<div class="out" style="grid-template-columns:1fr"><div><span>Impedancia de los cables (NEC)</span><strong id="op-z"></strong></div><div><span>Potencia que entra a los cables</span><strong id="op-pin"></strong></div><div><span>Potencia que se va como onda</span><strong id="op-prad"></strong></div><div><span>Se pierde en el cobre</span><strong id="op-ploss"></strong></div><div><span>El SDR a 3 m mide</span><strong id="op-rx"></strong></div></div>
+<div class="meter"><i id="op-m" style="background:var(--acc)"></i></div>
+<p class="steps" id="op-how"></p>
+<pre id="op-code" style="white-space:pre-wrap;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto"></pre>
+<p class="steps">Cómo sale cada número. La fuente es un voltaje V con su resistencia interna Rs. Corriente: I = V ÷ (Rs + Z). Potencia que entra: |I|² × R. NEC da dos R: una con alambre perfecto (solo radiación, R<sub>rad</sub>) y otra con cobre (R<sub>rad</sub> + pérdidas). Lo radiado es |I|² × R<sub>rad</sub>. Lo que llega al SDR: Friis (cap. 14) con la ganancia que da NEC y 0 dBi en el receptor. Si 3 m es menos de 2λ, el SDR está en campo cercano y Friis no aplica. Lo marcado [sin verificar] es un valor típico que no saqué de una hoja de datos; mídelos con tu equipo.</p>
+<p class="steps"><b>Legal:</b> 433.92 MHz es banda ISM y el FS1000A es para eso. En otras frecuencias, transmitir con antena sin permiso del IFT puede interferir servicios (aviación, FM, radioaficionados). Con el generador, hazlo con potencias mínimas, cables cortos y por poco tiempo, o mide con el SDR pegado.</p></div>""")
+
+INS['refl'] = ("<strong>Lo que enseña la tabla", r"""<div class="lab sim" id="sim-refl"><h4>Experimento real: el dipolo sobre la placa</h4><p class="why">Es el mismo montaje del capítulo 8: FS1000A a 433.92 MHz con los dos cables de 17.3 cm abiertos en línea recta. Ahora hay una placa de aluminio detrás y tú mueves la distancia. NEC2 simula el dipolo en cobre y la placa como una rejilla de aluminio. Hay un SDR a 3 m al frente y otro a 3 m atrás.</p>
+<div class="row" id="rf-pl"><button type="button" data-p="none">Sin placa</button><button type="button" data-p="box" class="on">Placa 32×18 cm</button><button type="button" data-p="big">Placa 60×60 cm</button></div>
+<div class="grid" style="margin-top:10px"><label>Distancia dipolo–placa <b id="rf-hv"></b><input id="rf-h" type="range" min="0" max="12" step="1" value="6"></label></div>
+<canvas id="rf-cv" style="height:250px;margin-top:10px"></canvas>
+<p class="legend"><b style="background:var(--acc)"></b>patrón con placa (dBi)<b style="background:var(--mut)"></b>dipolo solo, 2.2 dBi</p>
+<canvas id="rf-pc" style="height:300px"></canvas>
+<div class="out" style="grid-template-columns:1fr"><div><span>Impedancia del dipolo (NEC)</span><strong id="rf-z"></strong></div><div><span>Potencia que acepta del FS1000A</span><strong id="rf-pin"></strong></div><div><span>SDR al frente, 3 m</span><strong id="rf-f"></strong></div><div><span>SDR atrás, 3 m</span><strong id="rf-b"></strong></div><div><span>Frente ÷ atrás</span><strong id="rf-fb"></strong></div></div>
+<p class="steps" id="rf-msg"></p>
+<p class="steps">Cómo sale cada número. El FS1000A es una fuente de 2 V pico con Rs = 50 Ω, que equivale a 10 mW disponibles [sin verificar, igual que en el capítulo 8]. Potencia que acepta el dipolo: |I|² × R ÷ 2, con I = V ÷ (50 + Z). Lo que llega a cada SDR sale de Friis con la ganancia que da NEC en esa dirección (frente: 0°, atrás: 180°) y 0 dBi en el receptor. El patrón es el corte perpendicular al dipolo.</p></div>""")
+
+INS['line'] = ("(Todo calculado con las fórmulas de arriba.", r"""<div class="lab sim" id="sim-line"><h4>Simulación: la onda en el cable</h4><p class="why">El radio está a la izquierda y la carga a la derecha, al final de dos λ de cable de 50 Ω. Azul: onda que va. Naranja: onda que rebota. Magenta: lo que mides de verdad, la suma. Las líneas punteadas son el voltaje máximo en cada punto: la onda estacionaria.</p>
+<canvas id="ln-cv"></canvas>
+<div class="grid" style="margin-top:10px"><label>Carga al final <b id="ln-rv"></b><input id="ln-r" type="range" min="0" max="4" step="0.005" value="1.699"></label></div>
+<div class="out"><div><span>Γ</span><strong id="ln-g"></strong></div><div><span>Potencia que rebota</span><strong id="ln-p"></strong></div><div><span>ROE</span><strong id="ln-v"></strong></div></div>
+<div class="row"><button id="ln-pb" type="button">Pausa</button><button type="button" data-r="short">Corto (0 Ω)</button><button type="button" data-r="1.4">25 Ω</button><button type="button" data-r="1.699">50 Ω</button><button type="button" data-r="1.8633">73 Ω</button><button type="button" data-r="open">Abierto (∞)</button></div></div>""")
+
+INS['opamp'] = ("Además, un op-amp común solo trabaja hasta unos MHz", r"""<div class="lab sim" id="sim-int"><h4>Simulación del caso 1: op-amp integrador</h4><p class="why">Circuito real con su resistencia de 1 MΩ en paralelo al capacitor (sin ella, cualquier desbalance de DC hace que la salida se vaya al riel). Simulación paso a paso en el tiempo, op-amp ideal con rieles de ±12 V.</p>
+<div class="sch"><svg viewBox="0 0 520 200" role="img" aria-label="Integrador inversor con op-amp"><g fill="none" stroke="#121826" stroke-width="2"><circle cx="40" cy="110" r="16"/><path d="M30 110h6v-8h8v16h6"/><path d="M40 126v34M40 94v-4h40"/><path d="M80 90l6-8 8 16 8-16 8 16 8-16 8 16 6-8h20"/><path d="M162 90h40M202 90v-50h40M262 40h60v50M202 90h20M222 90l0 0M322 90"/><path d="M242 28v24M262 28v24"/><path d="M202 40v-26h22l6-8 8 16 8-16 8 16 8-16 6 8h18v26"/><path d="M222 75l0 70 70-35z"/><path d="M200 130h22M210 130v30"/><path d="M292 110h70"/><path d="M322 90v20"/><path d="M362 110h30l6-8 8 16 8-16 8 16 8-16 6 8h20M450 110v20M440 130h20M440 138h20M450 138v22"/><path d="M30 160h440"/></g><g font-family="Red Hat Text, sans-serif" font-size="13" fill="#121826"><text x="8" y="80">Cuadrada</text><text x="100" y="76">R = 10 kΩ</text><text x="226" y="62" id="sch-c">C = 100 nF</text><text x="218" y="10">1 MΩ</text><text x="236" y="98">−</text><text x="236" y="138">+</text><text x="330" y="102">triangular</text><text x="392" y="98">R2</text><text x="464" y="128">C2</text><text x="436" y="186">≈ senoidal</text></g></svg></div>
+<canvas id="in-cv" style="height:240px"></canvas>
+<div class="grid" style="margin-top:10px"><label>C del integrador <b id="in-cvv"></b><input id="in-c" type="range" min="10" max="470" step="1" value="100"></label>
+<label>Filtro R2–C2 (corte) <b id="in-fv"></b><input id="in-f" type="range" min="0.5" max="5" step="0.1" value="1.5"></label></div>
+<p class="legend"><b style="background:var(--mut)"></b>entrada cuadrada ±1 V, 1 kHz<b style="background:var(--blu)"></b>salida del integrador<b style="background:var(--acc)"></b>después del filtro R2–C2 (×3 para verla)</p>
+<p class="steps" id="in-st"></p></div>""")
+
+ANIM_JS = r"""<script>
+{
+const $=id=>document.getElementById(id);const fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('es-MX',{maximumFractionDigits:d}):'—';
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color||'#888'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setup(cv){const ctx=cv.getContext('2d');const fit=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0)};new ResizeObserver(fit).observe(cv);fit();return ctx}
+function arrow(c,x,y,dx,dy,color){const L=Math.hypot(dx,dy);if(L<2)return;c.strokeStyle=color;c.fillStyle=color;c.lineWidth=2.5;c.beginPath();c.moveTo(x-dx/2,y-dy/2);c.lineTo(x+dx/2,y+dy/2);c.stroke();const ux=dx/L,uy=dy/L,hx=x+dx/2,hy=y+dy/2;c.beginPath();c.moveTo(hx,hy);c.lineTo(hx-ux*7-uy*4,hy-uy*7+ux*4);c.lineTo(hx-ux*7+uy*4,hy-uy*7-ux*4);c.fill()}
+
+/* open the wires: real sources + NEC */
+{const cv=$('op-cv');if(cv){const c=setup(cv);let t=0,run=!reduce,rings=[],last=0;const N=__NEC_VDIP__;
+const SRC={
+uno:{name:'Arduino UNO',fs:[1,8],f0:1,col:'#00878f',a:'D9',b:'GND',V:4/Math.PI*2.5,Rs:25,
+ how:'Cable A al pin D9, cable B a GND. El Timer1 en modo CTC invierte D9 por hardware: f = 16 MHz ÷ (2 × (1 + OCR1A)). Con OCR1A = 0 sale lo máximo, 8 MHz. Es una cuadrada de 5 V. Su armónica fundamental tiene 4/π × 2.5 V = 3.18 V pico. Rs ≈ 25 Ω es la resistencia del pin [sin verificar].',
+ code:f=>`// Arduino UNO: cuadrada en D9 (OC1A) a ${f} MHz\nvoid setup(){\n  pinMode(9, OUTPUT);\n  TCCR1A = _BV(COM1A0);            // invierte OC1A en cada match\n  TCCR1B = _BV(WGM12) | _BV(CS10); // CTC, sin prescaler\n  OCR1A = ${f==8?0:7};                       // 16 MHz / (2*(1+OCR1A)) = ${f} MHz\n}\nvoid loop(){}`},
+esp:{name:'ESP32',fs:[1,8,40],f0:40,col:'#1d1d1f',a:'GPIO18',b:'GND',V:4/Math.PI*1.65,Rs:30,
+ how:'Cable A a GPIO18, cable B a GND. El periférico LEDC usa un reloj de 80 MHz. Con 1 bit de resolución, la frecuencia máxima es 80 ÷ 2 = 40 MHz. Es una cuadrada de 3.3 V. Su fundamental tiene 4/π × 1.65 V = 2.1 V pico. Rs ≈ 30 Ω [sin verificar].',
+ code:f=>`// ESP32 (core Arduino 3.x): cuadrada en GPIO18 a ${f} MHz\nvoid setup(){\n  ledcAttach(18, ${f}000000, 1); // pin, Hz, 1 bit\n  ledcWrite(18, 1);              // 1 de 2 = 50 %\n}\nvoid loop(){}`},
+fs:{name:'FS1000A',fs:[433.92],f0:433.92,col:'#1f7a3a',a:'ANT',b:'GND',V:Math.sqrt(8*50*0.01),Rs:50,
+ how:'El FS1000A es el transmisor de 433 MHz barato de 3 pines. Conexiones: VCC a 5 V, GND a GND, DATA al pin D10 del Arduino. Cable A al pad ANT del módulo, cable B a su GND. Con DATA en alto, la portadora queda encendida. El modelo supone 10 mW (+10 dBm) disponibles con Rs = 50 Ω [sin verificar, varía por módulo].',
+ code:f=>`// Arduino + FS1000A: portadora fija a 433.92 MHz\nvoid setup(){\n  pinMode(10, OUTPUT);\n  digitalWrite(10, HIGH); // DATA alto = transmite\n}\nvoid loop(){}`},
+gen:{name:'Generador + amp',fs:[1,8,40,100,200,433.92],f0:100,col:'#4a5468',a:'centro',b:'malla',V:Math.sqrt(8*50*0.01),Rs:50,
+ how:'Generador de RF seguido de un amplificador con salida de 50 Ω. Cable A al pin central del SMA, cable B a la malla. Ajustado para +10 dBm disponibles. Aquí puedes barrer cualquier frecuencia con la misma fuente y ver que solo cambia lo que radian los cables.',
+ code:f=>`Generador: ${f} MHz, onda senoidal\nAmplificador: salida +10 dBm en 50 Ω\nSMA centro -> cable A, malla -> cable B`}};
+let src='uno';
+const fsel=$('op-f');
+const setSrc=s=>{src=s;const S=SRC[s];fsel.innerHTML=S.fs.map(f=>`<option value="${f}"${f===S.f0?' selected':''}>${f} MHz</option>`).join('');document.querySelectorAll('#op-src button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));ui()};
+const interp=(arr,fi,a)=>{const k=a/10,i=Math.min(17,Math.floor(k)),u=k-i;return arr[fi][i]*(1-u)+arr[fi][i+1]*u};
+const st=()=>{const S=SRC[src],a=+$('op-a').value,f=+fsel.value,fi=N.f.indexOf(f),R0=interp(N.R0,fi,a),R=interp(N.R,fi,a),X=interp(N.X,fi,a),G=interp(N.G,fi,a);
+ const den=(S.Rs+R)**2+X*X,I2=S.V*S.V/den/2,Pin=I2*R,Prad=I2*R0,lam=299.792458/f,d=3,Prx=Pin*10**(G/10)*(lam/(4*Math.PI*d))**2;return{S,a,f,R0,R,X,G,Pin,Prad,Prx,lam,far:d>=2*lam}};
+const dbm=p=>p>0?10*Math.log10(p*1000):-Infinity;
+const pw=p=>{const d=dbm(p);return fmt(d,1)+' dBm = '+(p>=1e-3?fmt(p*1e3,2)+' mW':p>=1e-6?fmt(p*1e6,2)+' µW':p>=1e-9?fmt(p*1e9,2)+' nW':fmt(p*1e12,3)+' pW')};
+const ui=()=>{const s=st();$('op-av').textContent=s.a+'°';$('op-fv').textContent='λ = '+(s.lam>=1?fmt(s.lam,2)+' m':fmt(s.lam*100,1)+' cm');
+ $('op-z').textContent=fmt(s.R,s.R<1?3:1)+(s.X<0?' − j':' + j')+fmt(Math.abs(s.X),0)+' Ω';$('op-pin').textContent=pw(s.Pin);$('op-prad').textContent=pw(s.Prad);
+ $('op-ploss').textContent=fmt((1-s.R0/s.R)*100,1)+' % de lo que entra';$('op-rx').textContent=s.far?pw(s.Prx):'— (campo cercano, λ = '+fmt(s.lam,1)+' m)';
+ $('op-m').style.width=Math.max(0,Math.min(100,(dbm(s.Prad)+80)/90*100))+'%';$('op-how').textContent=s.S.how;$('op-code').textContent=s.S.code(s.f)};
+const box=(x,y,w,h,fill,lines)=>{c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,6);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='600 13px Red Hat Text, sans-serif';lines.forEach((l,i)=>c.fillText(l,x+w/2,y+18+i*15));c.textAlign='left'};
+const draw=()=>{const W=cv.clientWidth,H=cv.clientHeight,s=st(),S=s.S;c.clearRect(0,0,W,H);const ink=col('--ink'),acc=col('--acc'),blu=col('--blu'),mut=col('--mut');
+ const bw=Math.min(190,W*0.55),bh=56,bx=W/2-bw/2,by=H-bh-8,fx=W/2,fy=by-40,arm=Math.min(W*0.4,(fy-60)*0.95),sp=7;
+ const k=Math.max(0,Math.min(1,(dbm(s.Prad)+80)/90));
+ for(const g of rings){g.r+=1.8;const al=Math.max(0,g.s*(1-g.r/Math.max(W,H)));c.strokeStyle=acc;c.globalAlpha=al;c.lineWidth=2;c.beginPath();c.arc(fx,fy,g.r,0,Math.PI*2);c.stroke()}c.globalAlpha=1;rings=rings.filter(g=>g.r<Math.max(W,H));
+ /* SDR */
+ const rx=W-92,ry=10;c.fillStyle='#2b2f3a';c.beginPath();c.roundRect(rx,ry+22,84,40,6);c.fill();c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(rx+70,ry+22);c.lineTo(rx+70,ry);c.stroke();
+ c.fillStyle='#fff';c.font='600 11px Red Hat Text, sans-serif';c.fillText('SDR a 3 m',rx+6,ry+38);c.font='12px Red Hat Text, sans-serif';c.fillText(s.far?fmt(dbm(s.Prx),0)+' dBm':'cercano',rx+6,ry+55);
+ /* feed + arms */
+ const th=s.a*Math.PI/360,ph=Math.sin(t);
+ c.strokeStyle=ink;c.lineWidth=3;c.beginPath();c.moveTo(fx-sp,by);c.lineTo(fx-sp,fy);c.moveTo(fx+sp,by);c.lineTo(fx+sp,fy);c.stroke();
+ [[-1],[1]].forEach(([sd],i)=>{const x0=fx+sd*sp,dx=sd*Math.sin(th),dy=-Math.cos(th);c.strokeStyle=ink;c.lineWidth=3;c.beginPath();c.moveTo(x0,fy);c.lineTo(x0+dx*arm,fy+dy*arm);c.stroke();
+  for(let j=1;j<=5;j++){const sN=j/6,amp=Math.cos(sN*Math.PI/2)*ph*(i?-1:1),len=24*amp,px=x0+dx*arm*sN+(-dy)*13*sd,py=fy+dy*arm*sN+dx*13*sd;arrow(c,px,py,dx*len,dy*len,blu)}});
+ for(let j=1;j<=2;j++){const y=fy+(by-fy)*j/3;arrow(c,fx-sp-13,y,0,-20*ph,blu);arrow(c,fx+sp+13,y,0,20*ph,blu)}
+ c.fillStyle=mut;c.font='12px Red Hat Text, sans-serif';c.fillText('cable A',fx-sp-60,fy-6);c.fillText('cable B',fx+sp+12,fy-6);
+ /* source board */
+ box(bx,by,bw,bh,S.col,[S.name,s.f+' MHz']);c.fillStyle='#fff';c.font='11px Red Hat Text, sans-serif';c.textAlign='right';c.fillText(S.a,fx-sp-4,by+bh-6);c.textAlign='left';c.fillText(S.b,fx+sp+4,by+bh-6);
+ c.fillStyle='#d4a017';c.fillRect(fx-sp-3,by-2,6,6);c.fillRect(fx+sp-3,by-2,6,6);
+ c.fillStyle=mut;c.font='12px Red Hat Text, sans-serif';c.fillText(s.a<20?'corrientes opuestas: se cancelan':s.a>160?'mismo sentido: se suman':'se cancelan en parte',10,18);
+ c.fillText('radiado: '+fmt(dbm(s.Prad),1)+' dBm',10,36)};
+const loop=ts=>{if(run){t+=0.06;if(Math.sin(t)>0.995&&ts-last>300){last=ts;const s=st(),k=(dbm(s.Prad)+80)/90;if(k>0.02)rings.push({r:10,s:Math.min(1,k)})}}draw();requestAnimationFrame(loop)};
+$('op-a').addEventListener('input',ui);fsel.addEventListener('change',ui);$('op-p').addEventListener('click',e=>{run=!run;e.target.textContent=run?'Pausa':'Reproducir'});if(!run)$('op-p').textContent='Reproducir';
+document.querySelectorAll('#op-src button').forEach(b=>b.addEventListener('click',()=>setSrc(b.dataset.s)));
+document.querySelectorAll('#sim-open [data-a]').forEach(b=>b.addEventListener('click',()=>{$('op-a').value=b.dataset.a;ui()}));setSrc('uno');requestAnimationFrame(loop)}}
+
+/* reflector */
+{const cv=$('rf-cv'),pc=$('rf-pc');if(cv){const c=setup(cv),q=setup(pc);const D=__NEC_REFL__;let pl='box',t=0,run=!reduce;
+const st=()=>{const hi=+$('rf-h').value,h=D.h[hi],row=pl==='none'?D.plates.none[0]:D.plates[pl][hi];const Z={R:row.R,X:row.X},V=2,Rs=50,I2=V*V/((Rs+Z.R)**2+Z.X**2),Pin=I2*Z.R/2,lam=299.792458/D.f,fr=(lam/(4*Math.PI*3))**2;
+ const Gf=row.p[0],Gb=row.p[36];return{h,row,Pin,Gf,Gb,Pf:Pin*10**(Gf/10)*fr,Pb:Pin*10**(Gb/10)*fr,lam}};
+const dbm=p=>10*Math.log10(p*1000);
+const ui=()=>{const s=st();$('rf-hv').textContent=pl==='none'?'—':fmt(s.h*100,0)+' cm = '+fmt(s.h/s.lam,2)+' λ';$('rf-h').disabled=pl==='none';
+ $('rf-z').textContent=fmt(s.row.R,1)+(s.row.X<0?' − j':' + j')+fmt(Math.abs(s.row.X),0)+' Ω';$('rf-pin').textContent=fmt(dbm(s.Pin),1)+' dBm = '+fmt(s.Pin*1e3,2)+' mW';
+ $('rf-f').textContent=fmt(dbm(s.Pf),1)+' dBm';$('rf-b').textContent=fmt(dbm(s.Pb),1)+' dBm';$('rf-fb').textContent=fmt(s.Gf-s.Gb,1)+' dB';
+ let m='';if(pl==='none')m='Sin placa el dipolo radia igual hacia el frente y hacia atrás: 2.2 dBi en los dos lados.';
+ else if(pl==='box')m='La placa de 32 cm es más corta que el dipolo, que mide 35.8 cm de punta a punta. La onda le da la vuelta por los bordes: atrás llega, a lo mucho, unos 8 dB menos que al frente, y a 2 cm llega más atrás que al frente. Para que funcione como espejo, la placa tiene que ser más grande que la antena.';
+ else m='La placa de 60 cm es más grande que el dipolo: funciona como espejo. Atrás llega entre 9 y 22 dB menos que al frente, según la distancia.';
+ if(pl!=='none'&&s.h<0.05)m+=' Muy cerca de la placa, la R baja a pocos ohms (la imagen cancela la corriente). El FS1000A ya no le puede entregar potencia: mira cómo cae la potencia que acepta.';
+ $('rf-msg').textContent=m;drawP()};
+const drawG=()=>{const W=cv.clientWidth,H=cv.clientHeight,s=st(),ink=col('--ink'),acc=col('--acc'),mut=col('--mut'),blu=col('--blu');c.clearRect(0,0,W,H);
+ const sc=(W-40)/0.62,cx=W/2,py=H*0.62,dy=py-(pl==='none'?0.1:s.h)*sc*0.9;
+ /* waves */
+ const af=Math.min(1,10**(s.Gf/10)/8),ab=Math.min(1,10**(s.Gb/10)/8);
+ for(let k=0;k<4;k++){const r=((t*30+k*40)%160)+8;const fade=1-r/170;c.lineWidth=2;c.strokeStyle=acc;c.globalAlpha=af*fade;c.beginPath();c.arc(cx,dy,r,Math.PI*1.1,Math.PI*1.9);c.stroke();c.globalAlpha=ab*fade;c.beginPath();c.arc(cx,dy,r,Math.PI*0.1,Math.PI*0.9);c.stroke()}c.globalAlpha=1;
+ /* plate */
+ if(pl!=='none'){const Lx=pl==='box'?0.32:0.60;c.fillStyle='#9aa3ad';c.fillRect(cx-Lx/2*sc,py,Lx*sc,6);c.fillStyle=mut;c.font='12px Red Hat Text, sans-serif';c.textAlign='center';c.fillText('placa de aluminio '+(pl==='box'?'32 cm':'60 cm'),cx,py+22);c.textAlign='left'}
+ /* dipole */
+ c.strokeStyle=ink;c.lineWidth=3;c.beginPath();c.moveTo(cx-0.179*sc,dy);c.lineTo(cx+0.179*sc,dy);c.stroke();c.fillStyle='#1f7a3a';c.fillRect(cx-14,dy+4,28,14);c.fillStyle='#fff';c.font='9px Red Hat Text, sans-serif';c.textAlign='center';c.fillText('FS1000A',cx,dy+14);
+ c.fillStyle=mut;c.font='12px Red Hat Text, sans-serif';c.fillText('dipolo 35.8 cm',cx,dy-8);
+ if(pl!=='none'){c.strokeStyle=blu;c.lineWidth=1;c.beginPath();c.moveTo(cx+0.2*sc,dy);c.lineTo(cx+0.2*sc,py);c.stroke();c.fillStyle=blu;c.textAlign='left';c.fillText(fmt(s.h*100,0)+' cm',cx+0.2*sc+4,(dy+py)/2+4)}
+ c.textAlign='left';c.fillStyle=mut;c.fillText('↑ frente: SDR a 3 m',8,16);c.fillText('↓ atrás: SDR a 3 m',8,H-8)};
+const drawP=()=>{const W=pc.clientWidth,H=pc.clientHeight,s=st(),ink=col('--ink'),acc=col('--acc'),mut=col('--mut'),ln=col('--line');q.clearRect(0,0,W,H);
+ const cx=W/2,cy=H/2,R=Math.min(W,H)/2-18,r=g=>Math.max(0,(g+20)/30)*R;
+ q.strokeStyle=ln;q.lineWidth=1;q.fillStyle=mut;q.font='11px Red Hat Text, sans-serif';
+ for(const g of [-20,-10,0,10]){q.beginPath();q.arc(cx,cy,r(g)||1,0,Math.PI*2);q.stroke();q.fillText(g+' dBi',cx+3,cy-r(g)-2)}
+ q.beginPath();q.moveTo(cx,cy-R);q.lineTo(cx,cy+R);q.moveTo(cx-R,cy);q.lineTo(cx+R,cy);q.stroke();
+ q.textAlign='right';q.fillText('frente',cx-4,12);q.fillText('atrás',cx-4,H-4);q.textAlign='left';
+ const path=(p,color,w,dash)=>{q.strokeStyle=color;q.lineWidth=w;q.setLineDash(dash);q.beginPath();p.forEach((g,k)=>{const a=k*5*Math.PI/180,x=cx+r(g)*Math.sin(a),y=cy-r(g)*Math.cos(a);k?q.lineTo(x,y):q.moveTo(x,y)});q.closePath();q.stroke();q.setLineDash([])};
+ path(D.plates.none[0].p,mut,1.5,[5,4]);if(pl!=='none')path(s.row.p,acc,3,[])};
+const loop=()=>{if(run)t+=0.05;drawG();requestAnimationFrame(loop)};
+$('rf-h').addEventListener('input',ui);document.querySelectorAll('#rf-pl button').forEach(b=>b.addEventListener('click',()=>{pl=b.dataset.p;document.querySelectorAll('#rf-pl button').forEach(x=>x.classList.toggle('on',x===b));ui()}));
+new ResizeObserver(drawP).observe(pc);ui();requestAnimationFrame(loop)}}
+
+/* standing wave */
+{const cv=$('ln-cv');if(cv){const c=setup(cv);let t=0,run=!reduce,mode=null;
+const G=()=>{if(mode==='open')return 1;if(mode==='short')return -1;const R=Math.max(0,10**+$('ln-r').value-1);return (R-50)/(R+50)};
+const ui=()=>{const g=G();const R=mode==='open'?'∞':mode==='short'?'0':fmt(Math.max(0,10**+$('ln-r').value-1),1);$('ln-rv').textContent=R+' Ω';$('ln-g').textContent=fmt(g,3);$('ln-p').textContent=fmt(g*g*100,1)+' %';$('ln-v').textContent=Math.abs(g)>0.999?'∞':fmt((1+Math.abs(g))/(1-Math.abs(g)),2)};
+const draw=()=>{const W=cv.clientWidth,H=cv.clientHeight,g=G(),m=16,y0=H/2,A=(H/2-28)/2.05,k=2*Math.PI*2;c.clearRect(0,0,W,H);const X=u=>m+u*(W-2*m);
+const lines=[[u=>Math.cos(t-k*u),col('--blu'),1.5,[]],[u=>g*Math.cos(t+k*u-2*k),col('--org'),1.5,[]],[u=>Math.cos(t-k*u)+g*Math.cos(t+k*u-2*k),col('--acc'),3,[]],[u=>Math.sqrt(1+g*g+2*g*Math.cos(2*k*u-2*k)),col('--mut'),1,[5,4]],[u=>-Math.sqrt(1+g*g+2*g*Math.cos(2*k*u-2*k)),col('--mut'),1,[5,4]]];
+c.strokeStyle=col('--line');c.lineWidth=1;c.beginPath();c.moveTo(X(0),y0);c.lineTo(X(1),y0);c.stroke();
+for(const [fn,cl,w,d] of lines){c.strokeStyle=cl;c.lineWidth=w;c.setLineDash(d);c.beginPath();for(let i=0;i<=300;i++){const u=i/300,v=fn(u);i?c.lineTo(X(u),y0-v*A):c.moveTo(X(u),y0-v*A)}c.stroke()}c.setLineDash([]);
+c.fillStyle=col('--mut');c.font='12px Red Hat Text, sans-serif';c.fillText('radio',m,H-8);c.textAlign='right';c.fillText('carga',W-m,H-8);c.textAlign='left'};
+const loop=()=>{if(run)t+=0.05;draw();requestAnimationFrame(loop)};
+$('ln-r').addEventListener('input',()=>{mode=null;ui()});$('ln-pb').addEventListener('click',e=>{run=!run;e.target.textContent=run?'Pausa':'Reproducir'});if(!run)$('ln-pb').textContent='Reproducir';
+document.querySelectorAll('#sim-line [data-r]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.r;if(v==='open'||v==='short'){mode=v}else{mode=null;$('ln-r').value=v}ui()}));ui();requestAnimationFrame(loop)}}
+
+/* integrator */
+{const cv=$('in-cv');if(cv){const c=setup(cv);
+const sim=()=>{const R=10e3,Rf=1e6,C=+$('in-c').value*1e-9,fc=+$('in-f').value*1e3,R2=10e3,C2=1/(2*Math.PI*fc*R2);const T=1e-3,dt=T/2000,N=2000*6;let vo=0.5e-3/(4*R*C),vf=0;const out=[];
+for(let i=0;i<N;i++){const tt=i*dt,vin=(tt%T)<T/2?1:-1;const dv=(-vin/R-vo/Rf)/C*dt;vo=Math.max(-12,Math.min(12,vo+dv));vf+= (vo-vf)/(R2*C2)*dt;if(i>=N-4000&&i%10===0)out.push([tt,vin,vo,vf])}
+return{out,C,fc,C2}};
+const draw=()=>{const W=cv.clientWidth,H=cv.clientHeight,{out,C,fc,C2}=sim();c.clearRect(0,0,W,H);const m=12,y0=H/2;let mx=1.2;for(const p of out)mx=Math.max(mx,Math.abs(p[2])*1.1,Math.abs(p[3]*3)*1.1);const A=(H/2-m)/mx,t0=out[0][0],t1=out.at(-1)[0];const X=tt=>m+(tt-t0)/(t1-t0)*(W-2*m);
+c.strokeStyle=col('--line');c.beginPath();c.moveTo(m,y0);c.lineTo(W-m,y0);c.stroke();
+[[1,col('--mut'),1.5,1],[2,col('--blu'),2.5,1],[3,col('--acc'),2.5,3]].forEach(([j,cl,w,sc])=>{c.strokeStyle=cl;c.lineWidth=w;c.beginPath();out.forEach((p,i)=>{const y=y0-p[j]*sc*A;i?c.lineTo(X(p[0]),y):c.moveTo(X(p[0]),y)});c.stroke()});
+let a=Infinity,b=-Infinity,e=Infinity,d=-Infinity;for(const p of out){a=Math.min(a,p[2]);b=Math.max(b,p[2]);e=Math.min(e,p[3]);d=Math.max(d,p[3])}const pk=(b-a)/2,pf=(d-e)/2;
+$('in-cvv').textContent=fmt(C*1e9,0)+' nF';$('in-fv').textContent=fmt(fc/1e3,1)+' kHz';document.getElementById('sch-c').textContent='C = '+fmt(C*1e9,0)+' nF';
+$('in-st').textContent=`Triangular: ${fmt(2*pk,2)} V pico a pico (fórmula: 1 V × 0.5 ms ÷ (10 kΩ × ${fmt(C*1e9,0)} nF) = ${fmt(0.0005/(10e3*C),2)} V). Filtro R2 = 10 kΩ, C2 = ${fmt(C2*1e9,1)} nF. Salida filtrada: ${fmt(2*pf,3)} V pico a pico.`};
+['in-c','in-f'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv)}}
+}
+</script>"""
