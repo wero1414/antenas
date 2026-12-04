@@ -10,6 +10,8 @@
 #ed .exp{font-size:14px;color:var(--mut);margin:4px 0 0}
 #ed details{margin-top:10px}#ed summary{cursor:pointer;font-weight:600}
 @media (min-width:860px){main{max-width:1480px}#ed .ed2{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:28px;align-items:start}#ed .ed-in{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:6px}#ed .ed-out h4.step:first-child{margin-top:0}#ed .conn{max-width:760px}}
+#ed .smg canvas{touch-action:none}
+#ed #ed-sm{max-width:640px;margin-left:auto;margin-right:auto}
 </style>
 <header class="hero"><h1>Diseñador de antenas</h1>
 <p>Contesta tres preguntas y pulsa «Dame la antena». Te da el dibujo con medidas, qué comprar, cómo armarla y cómo ajustarla con el analizador.</p>
@@ -28,6 +30,12 @@
 <div class="grid"><label>Espacio que tienes: ancho (cm)<input id="ed-bw" type="number" value="20" step="0.5" min="1" max="300"></label><label>Espacio que tienes: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label><label>¿Hay metal detrás (placa, caja metálica)?<select id="ed-r"><option value="0">No</option><option value="1">Sí</option></select></label><label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label></div>
 <h4 class="step"><i>3</i>¿Cómo la vas a hacer?</h4>
 <div class="row" id="sm-how"><button type="button" data-h="wire" class="on">Con alambre de cobre</button><button type="button" data-h="pcb">En una tarjeta (PCB de FR-4)</button></div>
+<div id="sm-pcb" style="display:none;margin-top:10px">
+<p class="exp" style="margin:6px 0">¿Qué más lleva la tarjeta?</p>
+<div class="row" id="sm-g"><button type="button" data-g="0" class="on">Solo la antena</button><button type="button" data-g="1">Circuito con plano de tierra (2 o 4 capas)</button></div>
+<div class="grid" id="sm-freel" style="display:none;margin-top:8px"><label>Zona sin cobre para la antena: alto (mm)<input id="sm-free" type="number" value="10" step="0.5" min="2"></label></div>
+<p class="exp" id="sm-gx"></p>
+</div>
 <div class="row" style="margin-top:14px"><button type="button" id="sm-go" class="on" style="font-size:18px;padding:12px 22px">Dame la antena</button></div>
 </div><div class="ed-out">
 <h4 class="step"><i>4</i>Tu antena</h4>
@@ -37,6 +45,14 @@
 <p class="exp">Medidas en mm. El círculo blanco es donde se conecta el coaxial.</p>
 <canvas id="ed-cv" style="height:260px;margin-top:6px;touch-action:none"></canvas>
 <p class="steps" id="ed-dim"></p>
+<h4 class="step" style="font-size:19px">Carta de Smith y S11 (lo que verás en el analizador)</h4>
+<div class="smg">
+<canvas id="ed-s11" style="height:200px;margin-top:8px"></canvas>
+<p class="legend"><b style="background:var(--mut)"></b>antena sola<b style="background:var(--acc)"></b>con la red del paso 5<b style="background:var(--line)"></b>tu banda</p>
+<canvas id="ed-sm" style="height:auto;aspect-ratio:1/1;margin-top:8px"></canvas>
+<p class="exp">Gris: la antena sola. Magenta: con la red del paso 5, que es lo que verás en el analizador. Arrastra los marcadores M1, M2 y M3 con el mouse o el dedo, en la carta o en la gráfica de S11; abajo salen sus valores.</p><div id="mk-out" class="verdict" style="font-size:15px"></div>
+<canvas id="ed-pat" style="height:300px;margin-top:8px"></canvas>
+<p class="legend"><b style="background:var(--acc)"></b>vista a lo ancho<b style="background:var(--blu)"></b>vista a lo alto. Arriba = frente (lado contrario al metal).</p></div>
 <h4 class="step"><i>5</i>Cómo hacerla</h4>
 <div class="verdict" id="bld">—</div>
 <h4 style="margin:14px 0 4px">Así queda la conexión, a escala (vista de arriba)</h4>
@@ -142,13 +158,7 @@
 <p class="steps" id="ed-hint"></p>
 
 
-<details open><summary>Gráficas: S11, carta de Smith y patrón</summary>
-<canvas id="ed-s11" style="height:200px;margin-top:8px"></canvas>
-<p class="legend"><b style="background:var(--mut)"></b>antena sola<b style="background:var(--acc)"></b>con la red del paso 5<b style="background:var(--line)"></b>tu banda</p>
-<canvas id="ed-sm" style="height:auto;aspect-ratio:1/1;margin-top:8px"></canvas>
-<p class="exp">Carta de Smith del barrido: gris la antena sola, magenta con la red. El punto blanco es tu frecuencia.</p>
-<canvas id="ed-pat" style="height:300px;margin-top:8px"></canvas>
-<p class="legend"><b style="background:var(--acc)"></b>vista a lo ancho<b style="background:var(--blu)"></b>vista a lo alto. Arriba = frente (lado contrario al metal).</p></details>
+
 
 <div class="row"><button type="button" id="ed-s1p">Descargar barrido .s1p (Touchstone)</button></div>
 <details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material se modela con εeff (paso 1); calíbrala con una medición. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). Une trazos que se tocan (uniones en T) y modela el plano de tierra de la tarjeta como una rejilla de alambres. Comparado con NEC2 en una F invertida de 2.4 GHz sobre tierra de 40 × 25 mm: la resonancia sale ~2 % más abajo y la R hasta ~25 % distinta; en una unión en T simple coincide a pocos ohms. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
