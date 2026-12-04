@@ -61,8 +61,8 @@
 <h4 style="margin:14px 0 4px">Qué va entre el coaxial y la antena</h4>
 <div class="conn" id="ed-conn"></div>
 <p class="steps" id="o-m"></p>
-<div class="row"><button type="button" id="kc-fp">Descargar footprint de KiCad (.kicad_mod)</button></div>
-<p class="exp">El footprint trae: el cobre de la antena en F.Cu con su ancho real; en la conexión, dos pistas con los pads 0805 de la red y los pads para soldar el coaxial (1 = centro, 2 = malla); en serigrafía, el coaxial, las ferritas y los valores de cada pieza; en Dwgs.User, la zona que debe quedar sin cobre. Se abre con KiCad 7 u 8: en el editor de footprints, Archivo → Importar footprint, o cópialo a una carpeta .pretty de tu librería.</p>
+<div class="row"><button type="button" id="kc-cp" class="on">Copiar footprint para KiCad</button><button type="button" id="kc-fp">Descargar .kicad_mod</button></div>
+<p class="exp">El footprint trae: el cobre de la antena en F.Cu con su ancho real; en la conexión, dos pistas con los pads 0805 de la red y los pads para soldar el coaxial (1 = centro, 2 = malla); en serigrafía, el coaxial, las ferritas y los valores de cada pieza; en Dwgs.User, la zona que debe quedar sin cobre. Copiar: abre el editor de PCB o el editor de footprints de KiCad 7 u 8 y pega con Ctrl+V. Descargar: en el editor de footprints, Archivo → Importar footprint, o copia el archivo a una carpeta .pretty de tu librería.</p>
 <h4 class="step"><i>6</i>Ajústala con el analizador (JD723C, NanoVNA)</h4>
 
 <div class="verdict" id="tu-cfg">Calcula una antena primero.</div>
@@ -161,7 +161,7 @@
 
 
 <div class="row"><button type="button" id="ed-s1p">Descargar barrido .s1p (Touchstone)</button></div>
-<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material se modela con εeff (paso 1); calíbrala con una medición. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). Une trazos que se tocan (uniones en T) y modela el plano de tierra de la tarjeta como una rejilla de alambres. Comparado con NEC2 en una F invertida de 2.4 GHz sobre tierra de 40 × 25 mm: la resonancia sale ~2 % más abajo y la R hasta ~25 % distinta; en una unión en T simple coincide a pocos ohms. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
+<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material se modela con εeff (en Avanzado); calíbrala con una medición. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). Une trazos que se tocan (uniones en T) y modela el plano de tierra de la tarjeta como una rejilla de alambres. Comparado con NEC2 en una F invertida de 2.4 GHz sobre tierra de 40 × 25 mm: la resonancia sale ~2 % más abajo y la R hasta ~25 % distinta; en una unión en T simple coincide a pocos ohms. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. Error en la frecuencia de resonancia contra NEC2, forma por forma: dipolo doblado 0.7 %, Yagi 1.2 %, dipolo de dos bandas 1 a 2 %, dipolo en meandro 5 % (el sitio lo calcula más arriba de donde sale). Las bandas angostas (dos bandas sobre placa, meandros) son más angostas que ese error: corta largo y ajusta midiendo.</p></details>
 </details>
 </div></div>
 </div></main>

@@ -22,8 +22,8 @@ const SHAPES={
    const r=La-xa;if(r<=2*ya)return{ws:[{pts:[[-xa,ya-r],[-xa,ya],[xa,ya],[xa,ya-r]]}],fd:{wi:0,p:[0,ya]}};
    const r2=r-2*ya;if(r2<=xa*0.7)return{ws:[{pts:[[-xa+r2,-ya],[-xa,-ya],[-xa,ya],[xa,ya],[xa,-ya],[xa-r2,-ya]]}],fd:{wi:0,p:[0,ya]}};
    return{fail:`no cabe: ${mm(v.L)} de alambre no caben doblados en ${mm(P.BW)} × ${mm(P.BH)}`}}},
- dipmea:{name:'Dipolo en meandro',gnd:false,tune:'L',rng:[0.35,1.2],
-  params:P=>[{k:'L',label:'Largo total del alambre',def:0.6*lamE(P),min:0.005,max:3},{k:'A',label:'Alto del zigzag',def:Math.min(P.BH/2-margin(P),0.06*lamE(P)),min:0.001,max:0.5},{k:'p',label:'Paso del zigzag',def:Math.max(3*P.tw,0.003),min:0.0005,max:0.1}],
+ dipmea:{name:'Dipolo en meandro',gnd:false,tune:'L',rng:[0.35,2.2],
+  params:P=>[{k:'L',label:'Largo total del alambre',def:0.6*lamE(P),min:0.005,max:3},{k:'A',label:'Alto del zigzag',def:Math.min(P.BH-2*margin(P),0.12*lamE(P)),min:0.001,max:0.5},{k:'p',label:'Paso del zigzag',def:Math.max(3*P.tw,0.003,0.012*lamE(P)),min:0.0005,max:0.1}],
   make(P,v){const A=v.A/2,p=v.p,lead=Math.min(0.01,p*2),xa=P.BW/2-margin(P);if(2*A>P.BH-2*margin(P))return{fail:`el zigzag de ${mm(v.A)} no cabe en ${mm(P.BH)} de alto`};
    const R=[[0,0],[lead,0]];let left=v.L/2-lead;if(left<0)return{fail:'demasiado corto'};const seq=[[0,A],[p,0],[0,-2*A],[p,0],[0,A]];
    outer:while(left>1e-7){for(const [dx,dy] of seq){const L=Math.abs(dx)+Math.abs(dy),f=Math.min(1,left/L),l=R.at(-1);R.push([l[0]+dx*f,l[1]+dy*f]);left-=L*f;if(left<=1e-7)break outer}}
@@ -78,7 +78,7 @@ function discretize(P,ws,fd,fmax,coarse){const le=C0/(fmax*KF(P)),step=Math.max(
  const out=tr.map(w=>{const Q=[w.pts[0]];for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-7)continue;const n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)Q.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
   if(Q.length===2)Q.splice(1,0,[(Q[0][0]+Q[1][0])/2,(Q[0][1]+Q[1][1])/2]);return{pts:Q}});
  const ntr=out.length;
- if(g){const gw=g.x1-g.x0,gh=g.y1-g.y0,sp=Math.max(2*P.tw,Math.sqrt(gw*gh/(coarse?60:140)),Math.min(le/(coarse?12:20),Math.min(gw,gh)/(coarse?2:3)));
+ if(g){const gw=g.x1-g.x0,gh=g.y1-g.y0,sp=Math.max(2*P.tw,Math.sqrt(gw*gh/(coarse?50:80)),Math.min(le/(coarse?12:20),Math.min(gw,gh)/(coarse?2:3)));
   const lin=(a,b,n)=>{const r=[];for(let i=0;i<=n;i++)r.push(a+(b-a)*i/n);return r};
   const xs=[...new Set([...lin(g.x0,g.x1,Math.max(1,Math.round(gw/sp))),...bx.top,...bx.bot].map(v=>Math.round(v*1e6)/1e6))].sort((a,b)=>a-b);
   const ys=[...new Set([...lin(g.y0,g.y1,Math.max(1,Math.round(gh/sp))),...bx.l,...bx.r].map(v=>Math.round(v*1e6)/1e6))].sort((a,b)=>a-b);
@@ -97,7 +97,7 @@ function tune(key,P,vals,progress){const S=SHAPES[key],le=lamE(P),f=P.f,k=S.tune
   for(let j=0;j<4;j++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3,e1=ev(v0,m1,false),e2=ev(v0,m2,false);if(!e1||!e2)break;if(e1.g<e2.g)hi=m2;else lo=m1;for(const e of [e1,e2])if(e.g<best.g)best=e}
   return{...best,res:best.g<0.32}};
  const one=(v0)=>{if(S.gnd)return minG(v0);let prev=null,br=null;const N=12,[a,b]=S.rng;
-  for(let i=0;i<=N;i++){const v={...v0,[k]:(a+(b-a)*i/N)*le},r=S.make(P,v);if(r.fail&&!r.ws)break;const z=r.ws?zAt(P,r.ws,r.fd,f,true):null;if(!z)continue;const e={v,z,r};if(prev&&Math.sign(prev.z[1])!==Math.sign(z[1])&&Math.abs(prev.z[1]-z[1])<5*Math.max(Math.abs(prev.z[1]),Math.abs(z[1]))){br=[prev,e];break}prev=e}
+  for(let i=0;i<=N;i++){const v={...v0,[k]:(a+(b-a)*i/N)*le},r=S.make(P,v);if(r.fail&&!r.ws)break;if(key==='dipmea'&&r.fail)break;const z=r.ws?zAt(P,r.ws,r.fd,f,true):null;if(!z)continue;const e={v,z,r};if(prev&&Math.sign(prev.z[1])!==Math.sign(z[1])&&Math.abs(prev.z[1]-z[1])<5*Math.max(Math.abs(prev.z[1]),Math.abs(z[1]))){br=[prev,e];break}prev=e}
   if(!br)return prev?{...prev,res:false}:null;let [lo,hi]=br;const sl=Math.sign(lo.z[1]);for(let j=0;j<9;j++){const v={...v0,[k]:(lo.v[k]+hi.v[k])/2},r=S.make(P,v);if(!r.ws)break;const z=zAt(P,r.ws,r.fd,f,true);if(!z)break;const e={v,z,r};if(Math.sign(z[1])===sl)lo=e;else hi=e}
   return{...(Math.abs(lo.z[1])<Math.abs(hi.z[1])?lo:hi),res:true}};
  if(S.dual){const fl=Math.min(P.f,P.f2),fh=Math.max(P.f,P.f2);let v={...vals},last=null,ok=[false,false];
@@ -108,11 +108,16 @@ function tune(key,P,vals,progress){const S=SHAPES[key],le=lamE(P),f=P.f,k=S.tune
     const e=Math.abs(lo.z[1])<Math.abs(hi.z[1])?lo:hi;if(!best||gam(e.z)<gam(best.z))best=e}
    if(!best)return false;v=best.v;return true};
   const lel=C0/fl/KF(P),leh=C0/fh/KF(P);
-  const G2=w=>{const r=S.make(P,w);if(!r.ws||fits(P,r))return 9;return[fl,fh].reduce((q,fq)=>{const z=zAt(P,r.ws,r.fd,fq,true);return q+(z?Math.hypot(z[0]-50,z[1])/Math.hypot(z[0]+50,z[1]):1)},0)};
+  const G2=w=>{const r=S.make(P,w);if(!r.ws||fits(P,r))return 9;return Math.max(...[fl,fh].map(fq=>{const z=zAt(P,r.ws,r.fd,fq,true);return z?Math.hypot(z[0]-50,z[1])/Math.hypot(z[0]+50,z[1]):1}))};
   const run1=()=>{for(let r=0;r<2;r++){ok[0]=zero('L1',fl,Math.max(v.L2*1.05,0.15*lel),Math.min(0.56*lel,P.BW-2*margin(P)));ok[1]=zero('L2',fh,0.3*leh,Math.min(0.56*leh,v.L1*0.97))}return{v:{...v},ok:[...ok],g:G2(v)}};
   const v0={...v};let best=run1();if(progress)progress(0.4);
-  if(best.g>0.9){const ds=[0.05,0.15,0.25].map(x=>x*leh).filter(d=>Math.abs(d-v0.d)/v0.d>0.2&&d+v0.H1/2<P.BH-2*margin(P));let n=0;for(const d of ds){v={...v0,d};const c=run1();if(progress)progress(0.4+0.5*(++n)/ds.length);if(c.g<best.g)best=c}}
+  if(best.g>0.5){const ds=[0.05,0.15,0.25].map(x=>x*leh).filter(d=>Math.abs(d-v0.d)/v0.d>0.2&&d+v0.H1/2<P.BH-2*margin(P));let n=0;for(const d of ds){v={...v0,d};const c=run1();if(progress)progress(0.4+0.5*(++n)/ds.length);if(c.g<best.g)best=c}}
   v=best.v;ok=best.ok;const r=S.make(P,v),z=r.ws?zAt(P,r.ws,r.fd,P.f,false):null;return{v,z,r,res:ok[0]&&ok[1]}}
+ if(key==='dipmea'){ // si el meandro no cabe: zigzag a todo lo alto y paso cada vez más apretado; si ni así, el más largo que quepa (la red hace el resto)
+  const m=margin(P),pmin=Math.max(2.2*P.tw,0.001),A=Math.max(0.002,P.BH-2*m),ps=[...new Set([vals.p,vals.p/2,vals.p/4,pmin].map(x=>Math.max(pmin,x)))];let last=null;
+  for(const pp of ps){const r=one({...vals,A,p:pp});if(r&&r.res&&!fits(P,r.r))return r;last={A,p:pp}}
+  const v0={...vals,...last};let lo=0.1*le,hi=2.2*le;const okL=L=>{const r=S.make(P,{...v0,L});return r.ws&&!fits(P,r)};if(!okL(lo))return one(vals);
+  for(let j=0;j<14;j++){const mid=(lo+hi)/2;if(okL(mid))lo=mid;else hi=mid}const v={...v0,L:lo},r=S.make(P,v);return{v,z:zAt(P,r.ws,r.fd,f,true),r,res:false}}
  if(!S.feedSearch)return one(vals);
  // F invertida: barrido en 2D (largo × toma), luego se afinan los dos por turnos
  const big=P.BW*(P.gndH||0)/(le*le)>0.08,[ra,rb]=S.rng,Ls=[],Ss=[0.01,0.02,0.035,0.05,0.07,0.09].map(x=>x*le);for(let i=0;i<=11;i++)Ls.push((ra+(rb-ra)*i/11)*le);
