@@ -80,7 +80,25 @@ function params(){const S=GEO.SHAPES[SHP],pp=S.params(P());pp.forEach(q=>{if(VAL
  $('shp-p').innerHTML=pp.map(q=>`<label>${q.label} <b id="pv-${q.k}"></b><input type="number" id="pn-${q.k}" step="0.1" value="${(VALS[q.k]*1000).toFixed(1)}"> mm</label>`).join('');
  pp.forEach(q=>{const n=$('pn-'+q.k);n.addEventListener('input',()=>{const v=+n.value/1000;if(v>0){if(tuning){wkCancel();tuning=false;$('ed-sug').textContent='Ajustar a mi frecuencia'}VALS[q.k]=v;note='Medida cambiada a mano.';fromParams()}})})}
 function syncParams(){Object.entries(VALS).forEach(([k,v])=>{const n=$('pn-'+k);if(n&&document.activeElement!==n)n.value=(v*1000).toFixed(1)})}
-function fromParams(){const r=GEO.SHAPES[SHP].make(P(),VALS),fl=GEO.fits(P(),r);$('shp-fit').textContent=fl?'⚠ '+fl+'.':'';$('shp-fit').style.color=fl?'#d33':'';
+/* ---------- prueba de recorte ---------- */
+let TRIM={},BASE=null;
+const TRIMS={dip:[['L',2,'las dos puntas']],dipdob:[['L',2,'las dos puntas']],dipmea:[['L',2,'las dos puntas del zigzag']],yagi:[['L',2,'las dos puntas del elemento alimentado']],
+ dual:[['H1',2,'las puntas de los travesaños (banda baja)'],['L2',2,'las dos puntas del elemento corto (banda alta)']],ifa:[['L',1,'la punta del brazo']],mifa:[['L',1,'la punta del brazo']],mono:[['L',1,'la punta']],
+ ifa2:[['L1',1,'la punta del brazo largo (banda baja)'],['L2',1,'la punta del brazo corto (banda alta)']]};
+const trimOn=()=>Object.values(TRIM).some(v=>Math.abs(v)>1e-9);
+const effVals=()=>{const v={...VALS};(TRIMS[SHP]||[]).forEach(([k,n])=>{if(TRIM[k])v[k]=Math.max(0.0005,v[k]-n*TRIM[k]/1000)});return v};
+function trimReset(){TRIM={};BASE=null;trimUI()}
+function trimUI(){const el=$('trim');if(!el)return;const T=TRIMS[SHP];if(!T){el.innerHTML='<p class="exp">Esta forma no tiene puntas que recortar: se ajusta cambiando su perímetro o su largo en «Avanzado».</p>';return}
+ const st=Math.max(0.1,Math.round(299792458/F0()/Math.sqrt(EPS())*1000*0.002*10)/10)>=1?1:Math.max(0.1,Math.round(299792458/F0()/Math.sqrt(EPS())*1000*0.002*10)/10);
+ el.innerHTML=T.map(([k,n,lab])=>`<div class="row" style="align-items:center;margin:6px 0"><span style="flex:1 1 220px">Cortar en ${lab}: <b>${TRIM[k]>0?fmt(TRIM[k],1)+' mm cortados':TRIM[k]<0?fmt(-TRIM[k],1)+' mm agregados':'0 mm'}</b>${n>1?' en cada punta':''}</span><button type="button" data-k="${k}" data-d="${st}">Cortar ${fmt(st,1)} mm</button><button type="button" data-k="${k}" data-d="${-st}">Agregar ${fmt(st,1)} mm</button></div>`).join('')+'<div class="row"><button type="button" id="trim-rs">Deshacer los recortes</button></div>';
+ el.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{if(!res||tuning)return;if(!BASE)BASE={msw:res.msw,elems:res.elems,fr:res.fr};TRIM[b.dataset.k]=Math.round(((TRIM[b.dataset.k]||0)+ +b.dataset.d)*10)/10;trimUI();fromParams(true)});
+ $('trim-rs').onclick=()=>{TRIM={};trimUI();fromParams(true)}}
+function trimOut(){const el=$('trim-out');if(!el||!res)return;if(!BASE||!trimOn()){el.innerHTML=BASE?'Sin recortes: igual que la original.':'Todavía no recortas nada.';return}
+ const mn=(pts,fc)=>{let k=-1;pts.forEach((p,i)=>{if(Math.abs(p[0]-fc)/fc<0.12&&(k<0||p[1]<pts[k][1]))k=i});if(k<0)return null;if(k===0||k===pts.length-1)return pts[k];const [a,b,c]=[pts[k-1],pts[k],pts[k+1]],d1=(b[1]-a[1])/(b[0]-a[0]),d2=(c[1]-b[1])/(c[0]-b[0]);return d2>d1?[(a[0]+b[0])/2+((b[0]+c[0])/2-(a[0]+b[0])/2)*(-d1)/(d2-d1),b[1]]:b},at=(pts,fc)=>{let b=pts[0];pts.forEach(p=>{if(Math.abs(p[0]-fc)<Math.abs(b[0]-fc))b=p});return b[1]};
+ const fs=DUAL()&&res.fd?res.fd:[res.f0];
+ el.innerHTML=fs.map(fc=>{const a=mn(BASE.msw,fc),b=mn(res.msw,fc),sa=at(BASE.msw,fc),sb=at(res.msw,fc);if(!a||!b)return'';const d=(b[0]-a[0])/1e6;
+  return`<div style="margin:3px 0"><b style="display:inline;font-size:inherit">${fmt(fc/1e6,2)} MHz:</b> el mínimo pasó de ${fmt(a[0]/1e6,1)} a ${fmt(b[0]/1e6,1)} MHz (${d>=0?'+':'−'}${fmt(Math.abs(d),1)} MHz). S11 en ${fmt(fc/1e6,2)} MHz: ${fmt(sa,1)} → ${fmt(sb,1)} dB${sb<-10?'':' — ya no cumple −10 dB'}.</div>`}).join('')+`<span class="exp">Cortar sube la frecuencia; agregar la baja. Resolución del barrido cerca de cada banda: ${fmt(fs[0]*0.04/(GND()?10:24)/1e6,2)} MHz.</span>`}
+function fromParams(keep){if(keep!==true){TRIM={};BASE=null;trimUI()}const r=GEO.SHAPES[SHP].make(P(),effVals()),fl=GEO.fits(P(),r);$('shp-fit').textContent=fl?'⚠ '+fl+'.':'';$('shp-fit').style.color=fl?'#d33':'';
  if(!r.ws){wires=[];feed=null;res=null;draw();$('ed-ver').className='verdict bad';$('ed-ver').innerHTML=`<b>No se puede armar así</b>${r.fail}.`;return}
 NAMES=r.names||null;handEdited=false;
  wires=r.ws.map(w=>({pts:w.pts.map(p=>p.slice())}));feed={wi:r.fd.wi,p:r.fd.p.slice()};res=null;draw();schedule(350)}
@@ -226,6 +244,7 @@ function run(){if(tuning)return;if(!wires.length){$('ed-st').textContent='Elige 
  if(!feed||feed.wi>=wires.length){feed=midFeed(0)}
  const f0=F0(),h=H_(),b1=+$('ed-b1').value*1e6,b2=+$('ed-b2').value*1e6,fs=[];for(let i=0;i<=30;i++)fs.push(f0*(0.7+0.6*i/30));if(b2>b1)for(let i=0;i<=6;i++)fs.push(b1+(b2-b1)*i/6);for(let i=0;i<=12;i++)fs.push(f0*(0.95+0.1*i/12));fs.push(f0);
  if(DUAL()){const f2=F2(),lo=Math.min(f0,f2),hi=Math.max(f0,f2),b3=+$('ed-b3').value*1e6,b4=+$('ed-b4').value*1e6;fs.length=0;for(let i=0;i<=40;i++)fs.push(lo*0.85+(hi*1.15-lo*0.85)*i/40);for(const fc of [lo,hi])for(let i=0;i<=12;i++)fs.push(fc*(0.97+0.06*i/12));for(const [a,b] of [[b1,b2],[b3,b4]])if(b>a)for(let i=0;i<=6;i++)fs.push(a+(b-a)*i/6);fs.push(f0,f2)}
+ {const nd=GND()?10:24;for(const fc of (DUAL()?[f0,F2()]:[f0]))for(let i=0;i<=nd;i++)fs.push(fc*(0.98+0.04*i/nd))}
  const F=[...new Set(fs.map(x=>Math.round(x)))].sort((a,b)=>a-b),t0=performance.now(),PP=P();wkCancel();
  $('ed-st').textContent='Calculando…';
  sweepPar({cmd:'sweep',P:PP,ws:wires,fd:feed,freqs:F,f0},m=>{if(m.progress!=null){$('ed-st').textContent=`Calculando ${m.N} segmentos… ${Math.round(m.progress*100)} %`;return}
@@ -248,7 +267,7 @@ function show(ms,N){const {sw,z,D,h,f0,er}=res,b1=+$('ed-b1').value*1e6,b2=+$('e
  let gm=-1e9,bt=0,bp=0;const tm=h==null?180:90;for(let a=0;a<=tm;a+=3)for(let b=0;b<360;b+=6){const g=D(a*Math.PI/180,b*Math.PI/180);if(g>gm){gm=g;bt=a;bp=b}}
  const dir=bt<=15?(h==null?'hacia el frente y hacia atrás por igual':'hacia el frente'):bt>=165?'atrás':`a ${bt}° del frente, hacia ${['la derecha','arriba','la izquierda','abajo'][Math.round(bp/90)%4]} de la tarjeta`;
  $('o-gl').textContent='Ganancia máxima ('+dir+')';$('o-g').textContent=fmt(gm+10*Math.log10(Math.max(er,1e-6)),2)+' dBi';$('o-eff').textContent=fmt(er*100,1)+' %';
- let elems;if(DUAL()){const f2=F2(),fd=[f0,f2].sort((a,b)=>a-b),zd=fd.map(fq=>sw.find(q=>q[0]===Math.round(fq))[1]);res.fd=fd;res.zd=zd;elems=design2(zd,fd)}else elems=design(z,f0);res.elems=elems;const m0=net(elems,f0,z),sm=s11(m0.z),gr=gm+10*Math.log10(Math.max(er,1e-6))+10*Math.log10(m0.eta)+10*Math.log10(1-10**(sm/10));res.gr=gr;
+ let elems;if(DUAL()){const f2=F2(),fd=[f0,f2].sort((a,b)=>a-b),zd=fd.map(fq=>sw.find(q=>q[0]===Math.round(fq))[1]);res.fd=fd;res.zd=zd;elems=design2(zd,fd)}else elems=design(z,f0);if(BASE&&trimOn())elems=BASE.elems;res.elems=elems;const m0=net(elems,f0,z),sm=s11(m0.z),gr=gm+10*Math.log10(Math.max(er,1e-6))+10*Math.log10(m0.eta)+10*Math.log10(1-10**(sm/10));res.gr=gr;
  $('o-gr').textContent=fmt(gr,2)+' dBi';
  const msw=sw.map(p=>[p[0],s11(net(elems,p[0],p[1]).z)]);res.msw=msw;const r1=range(msw,-10,f0);
  $('o-ms').textContent=fmt(sm,1)+' dB';$('o-mbw').textContent=r1?fmt(r1[0]/1e6,1)+'–'+fmt(r1[1]/1e6,1)+' MHz ('+fmt((r1[1]-r1[0])/1e6,1)+' MHz)':'no llega a −10 dB';$('o-ml').textContent=fmt((1-m0.eta)*100,1)+' %';
@@ -256,7 +275,7 @@ function show(ms,N){const {sw,z,D,h,f0,er}=res,b1=+$('ed-b1').value*1e6,b2=+$('e
  dualPanel(D,er);
  $('o-band').textContent=!inb.length?'—':ok?`sí (peor: ${fmt(worst,1)} dB)`:`no (peor: ${fmt(worst,1)} dB)`;
  const arms=dims(),Lf=DUAL()&&VALS.L2&&F0()>F2()?VALS.L2*1000:arms[feed?feed.wi:0]*1000,ftr=(fr||f0);$('o-trim').textContent=`≈ ${fmt(ftr/1e6*2/Lf,2)} MHz`;
- res.fr=fr;res.Lf=Lf;tuneCfg();tune();buildText();feedView();bwPanel();$('o-m').textContent=lmatchText(elems,z);conn(elems);verdict(z,f0,gm,dir,er,m0.eta,ok,r1);link();
+ res.fr=fr;res.Lf=Lf;tuneCfg();tune();buildText();feedView();trimOut();bwPanel();$('o-m').textContent=lmatchText(elems,z);conn(elems);verdict(z,f0,gm,dir,er,m0.eta,ok,r1);link();
  $('ed-st').textContent=(note?note+' ':'')+`(${N} segmentos, ${F_len()} frecuencias, ${fmt(ms/1000,1)} s)`;
  draw();mkInit();mkRead();plotS11();plotSmith();plotPat()}
 const F_len=()=>res?res.sw.length:0;
@@ -383,7 +402,7 @@ function plotS11(){const [w,hh]=fit(sc11,q1);q1.clearRect(0,0,w,hh);if(!res)retu
  q1.strokeStyle=col('--line');q1.fillStyle=col('--mut');q1.font='11px Red Hat Text,sans-serif';for(const d of [0,-10,-20,-30]){q1.beginPath();q1.moveTo(m,y(d));q1.lineTo(w-8,y(d));q1.stroke();q1.fillText(d,4,y(d)+4)}
  q1.fillText(fmt(f1/1e6,0)+' MHz',m,hh-4);q1.textAlign='right';q1.fillText(fmt(f2/1e6,0)+' MHz',w-8,hh-4);q1.textAlign='left';
  const line=(pts,cl,lw)=>{q1.strokeStyle=cl;q1.lineWidth=lw;q1.beginPath();pts.forEach((p,i)=>{const d=Math.max(-30,p[1]);i?q1.lineTo(x(p[0]),y(d)):q1.moveTo(x(p[0]),y(d))});q1.stroke()};
- line(sw.map(p=>[p[0],s11(p[1])]),col('--mut'),1.5);line(msw,col('--acc'),2.5);q1.lineWidth=1;
+ line(sw.map(p=>[p[0],s11(p[1])]),col('--mut'),1.5);if(BASE&&trimOn()){q1.setLineDash([5,4]);line(BASE.msw,'#ffffff',1.5);q1.setLineDash([])}line(msw,col('--acc'),2.5);q1.lineWidth=1;
  MK.forEach((f,i)=>{const d=Math.max(-30,s11(net(res.elems,f,zAtF(f)).z)),X=x(f);q1.strokeStyle=MKC[i];q1.setLineDash([3,3]);q1.beginPath();q1.moveTo(X,8);q1.lineTo(X,hh-22);q1.stroke();q1.setLineDash([]);q1.fillStyle=MKC[i];q1.beginPath();q1.arc(X,y(d),5,0,7);q1.fill();q1.font='bold 11px Red Hat Text,sans-serif';q1.fillText('M'+(i+1),X+5,18+12*i)})}
 function plotSmith(){const [w,hh]=fit(smc,q3);q3.clearRect(0,0,w,hh);if(!res)return;const R=Math.min(w,hh)/2-12,cx=w/2,cy=hh/2,P=g=>[cx+g[0]*R,cy-g[1]*R];SMG={R,cx,cy};
  q3.save();q3.beginPath();q3.arc(cx,cy,R,0,7);q3.clip();q3.strokeStyle=col('--line');q3.lineWidth=1;for(const r of [0.2,0.5,1,2,5]){q3.beginPath();q3.arc(cx+r/(1+r)*R,cy,R/(1+r),0,7);q3.stroke()}
@@ -406,5 +425,5 @@ function plotPat(){const [w,hh]=fit(pc,q2);q2.clearRect(0,0,w,hh);if(!res)return
  q2.textAlign='right';q2.fillText('frente',cx-4,12);q2.fillText('atrás',cx-4,hh-4);q2.textAlign='left';
  [[0,col('--acc')],[Math.PI/2,col('--blu')]].forEach(([ph,cl])=>{q2.strokeStyle=cl;q2.lineWidth=2.5;q2.beginPath();for(let i=0;i<=144;i++){const psi=i*2*Math.PI/144;let th=psi,p=ph;if(psi>Math.PI){th=2*Math.PI-psi;p=ph+Math.PI}const g=D(Math.min(th,Math.PI-1e-6),p),rr=r(g),X=cx+rr*Math.sin(psi),Y=cy-rr*Math.cos(psi);i?q2.lineTo(X,Y):q2.moveTo(X,Y)}q2.stroke()});q2.lineWidth=1}
 {const ro=new ResizeObserver(()=>{plotS11();plotSmith();plotPat()});ro.observe(pc);ro.observe(smc)}
-hint();cv.style.touchAction='pan-y';gallery();dualUI();params();resize();fromParams();setTimeout(autoTune,50);
+hint();cv.style.touchAction='pan-y';trimUI();gallery();dualUI();params();resize();fromParams();setTimeout(autoTune,50);
 }

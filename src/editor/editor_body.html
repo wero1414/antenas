@@ -64,6 +64,11 @@
 <div class="row"><button type="button" id="kc-cp" class="on">Copiar footprint para KiCad</button><button type="button" id="kc-fp">Descargar .kicad_mod</button></div>
 <p class="exp">El footprint trae: el cobre de la antena en F.Cu con su ancho real; en la conexión, dos pistas con los pads 0805 de la red y los pads para soldar el coaxial (1 = centro, 2 = malla); en serigrafía, el coaxial, las ferritas y los valores de cada pieza; en Dwgs.User, la zona que debe quedar sin cobre. Copiar: abre el editor de PCB o el editor de footprints de KiCad 7 u 8 y pega con Ctrl+V. Descargar: en el editor de footprints, Archivo → Importar footprint, o copia el archivo a una carpeta .pretty de tu librería.</p>
 <h4 class="step"><i>6</i>Ajústala con el analizador (JD723C, NanoVNA)</h4>
+<h4 style="margin:10px 0 4px">Prueba de recorte: corta aquí antes de cortar el cobre</h4>
+<p class="exp">Cada botón quita o agrega cobre en las puntas y vuelve a simular. La red se queda como estaba, igual que en la tarjeta ya armada. En la gráfica de S11 la línea punteada es la antena sin recortar.</p>
+<div id="trim"></div>
+<div class="verdict" id="trim-out" style="font-size:15px">Todavía no recortas nada.</div>
+<h4 style="margin:14px 0 4px">Con lo que mide tu analizador</h4>
 
 <div class="verdict" id="tu-cfg">Calcula una antena primero.</div>
 <p class="exp">Pon aquí lo que mides y te digo qué cortar, qué agregar o qué pieza cambiar.</p>
