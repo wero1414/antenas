@@ -637,4 +637,83 @@ const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10
   $('ar-hl').style.display=mode==='tilt'?'':'none';$('ar-al').textContent=mode==='tilt'?'Tilt (positivo = hacia abajo)':'Ángulo del haz';
   if(mode==='tilt'){$('ar-n').value=8;$('ar-a').value=6;$('ar-e').value='pan';$('ar-d').value=0.8;$('ar-f').value=1950}else{$('ar-n').value=4;$('ar-a').value=0;$('ar-e').value='iso';$('ar-d').value=0.5;$('ar-f').value=433.92}calc()});
  new ResizeObserver(calc).observe(cv)}}
+
+/* Amplificadores */
+{const E24=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+ const E12=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];const up=v=>{const d=10**Math.floor(Math.log10(v));for(const e of [...E12,10])if(e*d>=v*0.999)return e*d;return 10*d},near=v=>{const d=10**Math.floor(Math.log10(v));let b=d;for(const e of [...E24,10])if(Math.abs(Math.log(e*d/v))<Math.abs(Math.log(b/v)))b=e*d;return b};
+ const eng=(v,u)=>{const a=Math.abs(v);const [k,s]=a>=1e6?[1e-6,'M']:a>=1e3?[1e-3,'k']:a>=1?[1,'']:a>=1e-3?[1e3,'m']:a>=1e-6?[1e6,'µ']:a>=1e-9?[1e9,'n']:[1e12,'p'];return fmt(v*k,3)+' '+s+u};
+ const box=(id,items)=>{$(id.replace('#','')).innerHTML=items.map(([a,b])=>`<div><span>${a}</span><strong>${b}</strong></div>`).join('')};
+ /* bias */
+ if($('lab-bias')){const calc=()=>{const f=+$('bi-f').value*1e6,V=+$('bi-v').value,Ic=+$('bi-i').value/1000,B=+$('bi-b').value,VE=+$('bi-e').value,w=2*Math.PI*f;
+  const RE=near(VE/Ic),VB=VE+0.7,IB=Ic/B,Id=10*IB,R2=near(VB/Id),R1=near((V-VB)/(Id+IB)),L=up(500/w),C=up(1/(w*5)),CE=up(1/(w*1)),Pd=(V-VE)*Ic,Vce=V-VE;
+  box('#bi-out',[['R1 (de Vcc a la base)',eng(R1,'Ω')],['R2 (de la base a tierra)',eng(R2,'Ω')],['RE (emisor)',eng(RE,'Ω')],['Bobina de choque (×2)',eng(L,'H')+' (mínimo '+fmt(500/w*1e9,0)+' nH)'],['Capacitores de bloqueo',eng(C,'F')+' (mínimo '+fmt(1/(w*5)*1e12,0)+' pF)'],['Bypass del emisor',eng(CE,'F')],['Vce',fmt(Vce,2)+' V'],['Potencia en el transistor',fmt(Pd*1000,0)+' mW']]);
+  $('bi-st').textContent=`Cómo sale: RE = VE/Ic = ${fmt(VE,2)}/${fmt(Ic*1000,1)} mA. VB = VE + 0.7 V = ${fmt(VB,2)} V. Corriente de base IB = Ic/β = ${fmt(IB*1e6,0)} µA; el divisor lleva 10 veces eso (${fmt(Id*1000,2)} mA) para que la base casi no lo cargue: R2 = VB/(10·IB), R1 = (Vcc − VB)/(11·IB). Bobina: X ≥ 500 Ω; bloqueo: X ≤ 5 Ω; bypass del emisor: X ≤ 1 Ω, todo a ${fmt(f/1e6,2)} MHz. Resistencias redondeadas a la serie E24; bobinas y capacitores, al valor E12 siguiente hacia arriba. Revisa que la SRF de la bobina quede arriba de tu frecuencia y que ${fmt(Pd*1000,0)} mW no pasen de la potencia máxima del transistor. La ganancia real depende del transistor y de las redes de adaptación de entrada y salida (capítulo 12).`;
+  const T=(x,y,t,a='middle',w=400)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Red Hat Text,sans-serif" font-size="12" font-weight="${w}" fill="#121826">${t}</text>`,K='#121826';
+  const res=(x,y,vert)=>vert?`<path d="M${x} ${y-16}v4l5 2-10 4 10 4-10 4 10 4-5 2v4" fill="none" stroke="${K}" stroke-width="1.6"/>`:`<path d="M${x-16} ${y}h4l2-5 4 10 4-10 4 10 4-10 2 5h4" fill="none" stroke="${K}" stroke-width="1.6"/>`;
+  const ind=(x,y)=>`<path d="M${x} ${y-16}v4a4 4 0 0 1 0 8a4 4 0 0 1 0 8a4 4 0 0 1 0 8v4" fill="none" stroke="${K}" stroke-width="1.6"/>`;
+  const cap=(x,y,vert)=>vert?`<path d="M${x} ${y-12}v9M${x-8} ${y-3}h16M${x-8} ${y+3}h16M${x} ${y+3}v9" stroke="${K}" stroke-width="1.6"/>`:`<path d="M${x-12} ${y}h9M${x-3} ${y-8}v16M${x+3} ${y-8}v16M${x+3} ${y}h9" stroke="${K}" stroke-width="1.6"/>`;
+  const gnd=(x,y)=>`<path d="M${x} ${y}v6M${x-8} ${y+6}h16M${x-5} ${y+9}h10M${x-2} ${y+12}h4" stroke="${K}" stroke-width="1.6"/>`;
+  let g=`<svg viewBox="0 0 600 300"><g fill="none" stroke="${K}" stroke-width="1.6">`;
+  g+=`<path d="M60 30H540"/>`;
+  g+=`<path d="M180 30V54M180 86V110M180 110V139M180 171V200"/>`;
+  g+=`<path d="M180 110H224M256 110H300V170M200 170H238M262 170H330"/>`;
+  g+=`<path d="M330 150V190M330 162L360 140M330 178L360 200"/>`;
+  g+=`<path d="M360 140V86M360 54V30M360 120H428M452 120H560"/>`;
+  g+=`<path d="M360 200V234M360 266V280M360 220H420V238M420 262V280M360 280H420"/>`;
+  g+=`<path d="M490 30V48M490 72V86"/></g>`;
+  const indH=(x,y)=>`<path d="M${x-16} ${y}h4a4 4 0 0 1 8 0a4 4 0 0 1 8 0a4 4 0 0 1 8 0h4" fill="none" stroke="${K}" stroke-width="1.6"/>`;
+  g+=res(180,70,true)+res(180,155,true)+indH(240,110)+ind(360,70)+cap(250,170,false)+cap(440,120,false)+res(360,250,true)+cap(420,250,true)+cap(490,60,true);
+  g+=gnd(180,200)+gnd(390,280)+gnd(490,86)+`<path d="M352 196l8 4-4-9z" fill="${K}"/>`+`<circle cx="180" cy="110" r="2.5" fill="${K}"/><circle cx="300" cy="170" r="2.5" fill="${K}"/><circle cx="360" cy="120" r="2.5" fill="${K}"/><circle cx="360" cy="220" r="2.5" fill="${K}"/>`;
+  g+=T(60,22,'Vcc '+fmt(V,1)+' V','start',700)+T(200,162,'RF entra','start')+T(560,112,'RF sale','end')+T(250,196,'C '+eng(C,'F'))+T(440,146,'C '+eng(C,'F'))+T(170,74,'R1 '+eng(R1,'Ω'),'end')+T(170,159,'R2 '+eng(R2,'Ω'),'end')+T(240,98,'RFC '+eng(L,'H'))+T(372,70,'RFC '+eng(L,'H'),'start')+T(348,254,'RE '+eng(RE,'Ω'),'end')+T(432,254,'CE '+eng(CE,'F'),'start')+T(502,58,'desacoplo:','start')+T(502,72,'100 pF y','start')+T(502,86,'100 nF','start')+T(368,160,'BJT','start',700)+T(306,186,'base','end');
+  $('bi-sch').innerHTML=g+'</svg>'};
+ ['bi-f','bi-v','bi-i','bi-b','bi-e'].forEach(i=>$(i).addEventListener('input',calc));calc()}
+ /* cascada */
+ if($('lab-cas')){let st=[{n:'Cable de la antena',g:-1,nf:1,ip:100},{n:'LNA',g:18,nf:0.8,ip:30},{n:'Filtro',g:-2,nf:2,ip:100},{n:'Bloque de ganancia',g:15,nf:4,ip:32}];
+  const dB=x=>10*Math.log10(x),li=x=>10**(x/10);
+  const tab=()=>{$('ca-tab').innerHTML='<thead><tr><th></th><th>Etapa</th><th>Ganancia (dB)</th><th>NF (dB)</th><th>OIP3 (dBm)</th></tr></thead><tbody>'+st.map((e,i)=>`<tr><td><button type="button" data-u="${i}" ${i?'':'disabled'} style="min-height:34px">↑</button></td><td><input data-i="${i}" data-k="n" value="${e.n}" style="width:9em"></td><td><input data-i="${i}" data-k="g" type="number" step="0.5" value="${e.g}" style="width:5em"></td><td><input data-i="${i}" data-k="nf" type="number" step="0.1" value="${e.nf}" style="width:5em"></td><td><input data-i="${i}" data-k="ip" type="number" step="1" value="${e.ip}" style="width:5em"></td></tr>`).join('')+'</tbody>';
+   $('ca-tab').querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{const e=st[+x.dataset.i];e[x.dataset.k]=x.dataset.k==='n'?x.value:+x.value;calc()}));
+   $('ca-tab').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.u;[st[i-1],st[i]]=[st[i],st[i-1]];tab();calc()})};
+  const calc=()=>{let G=1,F=1,iip=0;st.forEach((e,i)=>{const g=li(e.g),f=li(e.nf);F+= (f-1)/(i?G:1)-(i?0:0);if(i===0)F=f;iip+=G/li(e.ip-e.g);G*=g});
+   F=st.reduce((acc,e,i)=>{const Gb=st.slice(0,i).reduce((a,x)=>a*li(x.g),1);return i===0?li(e.nf):acc+(li(e.nf)-1)/Gb},0);
+   const Gt=dB(G),NF=dB(F),IIP3=-dB(iip)+0,OIP3=IIP3+Gt,B=+$('ca-bw').value*1e3,S=-174+10*Math.log10(B)+NF+(+$('ca-snr').value);
+   box('#ca-out',[['Ganancia total',fmt(Gt,1)+' dB'],['Figura de ruido total',fmt(NF,2)+' dB'],['IIP3 de la cadena',fmt(IIP3,1)+' dBm'],['Sensibilidad',fmt(S,1)+' dBm']]);
+   $('ca-st').textContent=`Sensibilidad = −174 dBm/Hz + 10·log(${fmt(B/1e3,0)} kHz) + NF + SNR = −174 + ${fmt(10*Math.log10(B),1)} + ${fmt(NF,2)} + ${$('ca-snr').value} = ${fmt(S,1)} dBm. IIP3 de la cadena: 1/IIP3 = 1/IIP3₁ + G₁/IIP3₂ + G₁G₂/IIP3₃ + … (en mW); la última etapa pesa más en la linealidad, la primera en el ruido.`};
+  ['ca-bw','ca-snr'].forEach(i=>$(i).addEventListener('input',calc));tab();calc()}
+ /* dos tonos */
+ if($('lab-ip3')){const u1=(()=>{let lo=0.01,hi=2;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(Math.tanh(m)/m>10**(-1/20))lo=m;else hi=m}return lo})();
+  const N=64;
+  const sim=(pin,G,P1)=>{const g=10**(G/20),Vs=Math.sqrt(2*50*10**(P1/10)/1000)/Math.tanh(u1),A=Math.sqrt(2*50*10**(pin/10)/1000);
+   const re=new Float64Array(N),im=new Float64Array(N);for(let n=0;n<N;n++){const t=2*Math.PI*n/N,xr=A*(Math.cos(t/2)+Math.cos(-t/2))*1,xi=A*(Math.sin(t/2)+Math.sin(-t/2));
+    // envolvente compleja con tonos en ±Δ/2: x = A e^{jωt/2} + A e^{-jωt/2}
+    const er=A*Math.cos(t/2)+A*Math.cos(t/2),ei=A*Math.sin(t/2)-A*Math.sin(t/2),m=Math.hypot(er,ei),k=m>0?Vs*Math.tanh(g*m/Vs)/m:g;re[n]=er*k;im[n]=ei*k}
+   // componentes en ±1/2, ±3/2, ±5/2 del batido: se usa un periodo de 2 vueltas (N muestras cubren t de 0 a 2π → semifrecuencias)
+   const comp=h=>{let r=0,i=0;for(let n=0;n<N;n++){const t=2*Math.PI*n/N,a=-h*t/2;r+=re[n]*Math.cos(a)-im[n]*Math.sin(a);i+=re[n]*Math.sin(a)+im[n]*Math.cos(a)}return Math.hypot(r,i)/N};
+   const P=a=>10*Math.log10(a*a/(2*50)*1000);return{f:P(comp(1)),im3:P(comp(3)),im5:P(comp(5))}};
+  const draw=()=>{const G=+$('ip-g').value,P1=+$('ip-p').value,pin=+$('ip-i').value;$('ip-iv').textContent=fmt(pin,1)+' dBm';
+   const r=sim(pin,G,P1),lo=sim(-50,G,P1),OIP3=lo.f+(lo.f-lo.im3)/2;
+   const z0=v=>Math.abs(v)<0.05?0:v;box('#ip-out',[['Salida por tono',fmt(z0(r.f),1)+' dBm'],['IM3 por tono',fmt(r.im3,1)+' dBm'],['Diferencia (IMD3)',fmt(r.f-r.im3,1)+' dBc'],['OIP3 de este modelo',fmt(OIP3,1)+' dBm']]);
+   $('ip-st').textContent=`Con la fórmula: P_IM3 = 3·P_out − 2·OIP3 = 3·(${fmt(Math.abs(r.f)<0.05?0:r.f,1)}) − 2·(${fmt(OIP3,1)}) = ${fmt(3*r.f-2*OIP3,1)} dBm; la FFT da ${fmt(r.im3,1)} dBm. Cerca del P1dB la fórmula deja de valer porque el amplificador ya está saturando. En este modelo de saturación suave el OIP3 queda ${fmt(OIP3-P1,1)} dB arriba del P1dB; en un amplificador real tómalo de su hoja de datos.`;
+   // espectro
+   let [c,W,H]=fit($('ip-sp'));c.clearRect(0,0,W,H);const top=Math.ceil((G+P1)/10)*10>0?Math.max(30,Math.ceil(P1/10)*10+10):30,bot=top-110,y=v=>8+(top-v)/(top-bot)*(H-30),X=k=>W/2+k*(W/9);
+   c.strokeStyle=col('--line');c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';for(let v=bot;v<=top;v+=20){c.beginPath();c.moveTo(30,y(v));c.lineTo(W-6,y(v));c.stroke();c.fillText(v,2,y(v)+4)}
+   [[-0.5,r.f,col('--acc'),'f₁'],[0.5,r.f,col('--acc'),'f₂'],[-1.5,r.im3,'#f0a030','2f₁−f₂'],[1.5,r.im3,'#f0a030','2f₂−f₁'],[-2.5,r.im5,'#7fb0ff','IM5'],[2.5,r.im5,'#7fb0ff','IM5']].forEach(([k,v,cl,t])=>{c.strokeStyle=cl;c.lineWidth=5;c.beginPath();c.moveTo(X(k),y(bot));c.lineTo(X(k),y(Math.max(bot,v)));c.stroke();c.fillStyle=col('--mut');c.textAlign='center';c.fillText(t,X(k),H-6)});c.textAlign='left';c.lineWidth=1;
+   // curvas de transferencia
+   [c,W,H]=fit($('ip-tr'));c.clearRect(0,0,W,H);const xi0=-40,xi1=Math.max(15,OIP3-G+5),yo0=-100,yo1=Math.max(OIP3+5,P1+10),Xp=v=>34+(v-xi0)/(xi1-xi0)*(W-40),Yp=v=>8+(yo1-v)/(yo1-yo0)*(H-30);
+   c.strokeStyle=col('--line');for(let v=Math.ceil(yo0/20)*20;v<=yo1;v+=20){c.beginPath();c.moveTo(34,Yp(v));c.lineTo(W-6,Yp(v));c.stroke();c.fillStyle=col('--mut');c.fillText(v,2,Yp(v)+4)}
+   c.fillText('entrada por tono (dBm) →',W-150,H-6);
+   c.setLineDash([4,4]);c.strokeStyle=col('--mut');c.beginPath();c.moveTo(Xp(xi0),Yp(xi0+G));c.lineTo(Xp(xi1),Yp(xi1+G));c.moveTo(Xp(xi0),Yp(3*(xi0+G)-2*OIP3));c.lineTo(Xp(xi1),Yp(3*(xi1+G)-2*OIP3));c.stroke();c.setLineDash([]);
+   const pts=[];for(let v=xi0;v<=xi1;v+=1)pts.push([v,sim(v,G,P1)]);
+   [['f',col('--acc')],['im3','#f0a030']].forEach(([k,cl])=>{c.strokeStyle=cl;c.lineWidth=2.5;c.beginPath();pts.forEach((q,i)=>{const yy=Yp(Math.max(yo0,q[1][k]));i?c.lineTo(Xp(q[0]),yy):c.moveTo(Xp(q[0]),yy)});c.stroke()});c.lineWidth=1;
+   c.fillStyle=col('--ink');c.beginPath();c.arc(Xp(OIP3-G),Yp(OIP3),4,0,7);c.fill();c.fillText('OIP3',Xp(OIP3-G)+6,Yp(OIP3)-4);
+   c.strokeStyle=col('--ink');c.beginPath();c.moveTo(Xp(pin),8);c.lineTo(Xp(pin),H-22);c.stroke()};
+  ['ip-g','ip-p','ip-i'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe($('ip-sp'))}
+ /* K */
+ if($('lab-stab')){const D={s11:[0.6,-150],s21:[4,80],s12:[0.05,40],s22:[0.5,-60]};
+  $('sk-in').innerHTML=Object.entries(D).map(([k,[m,a]])=>`<label>${k.toUpperCase()} magnitud<input id="sk-${k}m" type="number" step="0.01" value="${m}"></label><label>${k.toUpperCase()} ángulo (°)<input id="sk-${k}a" type="number" step="1" value="${a}"></label>`).join('');
+  const cx=k=>{const m=+$('sk-'+k+'m').value,a=+$('sk-'+k+'a').value*Math.PI/180;return[m*Math.cos(a),m*Math.sin(a)]},mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],ab=a=>Math.hypot(a[0],a[1]);
+  const calc=()=>{const s11=cx('s11'),s21=cx('s21'),s12=cx('s12'),s22=cx('s22'),p=mul(s11,s22),q=mul(s12,s21),Dl=[p[0]-q[0],p[1]-q[1]],dm=ab(Dl),K=(1-ab(s11)**2-ab(s22)**2+dm**2)/(2*ab(s12)*ab(s21)),ok=K>1&&dm<1,MAG=ok?10*Math.log10(ab(s21)/ab(s12)*(K-Math.sqrt(K*K-1))):null;
+   box('#sk-out',[['K',fmt(K,3)],['|Δ|',fmt(dm,3)],['¿Estable con cualquier carga?',ok?'sí':'no'],['Ganancia máxima disponible',ok?fmt(MAG,1)+' dB':'— (inestable)']]);
+   $('sk-st').textContent=ok?`K > 1 y |Δ| < 1: estable con cualquier impedancia pasiva. Ganancia máxima con las dos redes adaptadas: |S21/S12|·(K − √(K²−1)) = ${fmt(MAG,1)} dB; la ganancia sin adaptar es |S21|² = ${fmt(20*Math.log10(ab(s21)),1)} dB.`:`Potencialmente inestable: hay impedancias de fuente o de carga con las que oscila. Opciones: resistencia en serie en la entrada o en paralelo en la salida, menos ganancia en las frecuencias que no usas, buen desacoplo y vías a tierra. Revisa también otras frecuencias del .s2p: un amplificador puede ser estable en tu banda y oscilar en otra.`};
+  $('sk-in').querySelectorAll('input').forEach(x=>x.addEventListener('input',calc));calc()}
+}
 }</script>"""
