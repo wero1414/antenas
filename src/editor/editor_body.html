@@ -1,35 +1,63 @@
-<style>#ed .out strong{white-space:normal;font-size:20px;line-height:1.2}</style>
-<header class="hero"><h1>Simulador de antenas</h1>
-<p>Pones la frecuencia y el espacio que tienes. Te sugiere una antena ya sintonizada, con la red para conectarla a 50 Ω. Luego mueves puntos o dibujas a mano y ves qué pasa.</p>
-<div class="tags"><span><a href="index.html" style="color:inherit">← Volver al curso</a></span><span>Método de momentos, validado contra NEC2</span></div></header>
-<main>
-<div class="lab sim" id="ed">
-<div class="grid">
+<style>
+#ed .out strong{white-space:normal;font-size:20px;line-height:1.2}
+#ed h4.step{font:700 20px "Red Hat Display",sans-serif;margin:22px 0 6px;display:flex;gap:10px;align-items:center}
+#ed h4.step i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-size:16px}
+#ed .verdict{border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.45;margin-top:8px;border:2px solid var(--line);background:var(--bg)}
+#ed .verdict.ok{border-color:#2e9e5b}#ed .verdict.mid{border-color:#d9a400}#ed .verdict.bad{border-color:#d33}
+#ed .verdict b{display:block;font-size:19px;margin-bottom:4px}
+#ed .conn{background:#fff;border-radius:10px;border:1px solid var(--line);margin-top:8px;padding:6px}
+#ed .conn svg{display:block;width:100%;height:auto}
+#ed .exp{font-size:14px;color:var(--mut);margin:4px 0 0}
+#ed details{margin-top:10px}#ed summary{cursor:pointer;font-weight:600}
+</style>
+<header class="hero"><h1>Diseñador de antenas</h1>
+<p>Dices la frecuencia y cuánto espacio tienes. Te da la antena con medidas en milímetros, cómo conectarla al coaxial y si va a funcionar. Después la puedes modificar y ver qué cambia.</p>
+<div class="tags"><span><a href="index.html" style="color:inherit">← Volver al curso</a></span><span>Cálculo por método de momentos, validado contra NEC2</span></div></header>
+<main><div class="lab sim" id="ed">
+
+<h4 class="step"><i>1</i>Qué necesitas</h4>
+<div class="row" id="ed-pre"><button type="button" data-f="315">315 MHz</button><button type="button" data-f="433.92" class="on">433.92 MHz</button><button type="button" data-f="868">868 MHz</button><button type="button" data-f="915">915 MHz</button><button type="button" data-f="2450">2.45 GHz</button></div>
+<div class="grid" style="margin-top:8px">
 <label>Frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="30" max="6000"></label>
-<label>Espacio: ancho (cm)<input id="ed-bw" type="number" value="20" step="0.5" min="1" max="300"></label>
-<label>Espacio: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label>
-<label>Ancho del trazo o alambre (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
-<label>Tipo<select id="ed-t"><option value="auto">La que quepa (dipolo, doblado o meandro)</option><option value="yagi">Yagi de 3 elementos</option></select></label>
-<label><span style="color:var(--ink)"><input id="ed-r" type="checkbox"> Placa metálica detrás a</span><input id="ed-h" type="number" value="50" step="1" min="2" max="1000"> mm</label>
+<label>Espacio que tienes: ancho (cm)<input id="ed-bw" type="number" value="20" step="0.5" min="1" max="300"></label>
+<label>Espacio que tienes: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label>
+<label>¿Hay metal detrás de la antena?<select id="ed-r"><option value="0">No</option><option value="1">Sí</option></select></label>
+<label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
+<label>Tipo de antena<select id="ed-t"><option value="auto">La que quepa</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
 </div>
-<div class="row"><button type="button" id="ed-sug" class="on">Sugerir antena</button></div>
-<canvas id="ed-cv" style="height:260px;margin-top:10px;touch-action:none"></canvas>
-<div class="row" id="ed-mode"><button type="button" data-m="move" class="on">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover alimentación</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
+<details><summary>Material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label></div>
+<p class="exp">2 mm sirve para alambre de cobre de calibre 12 o una pista de PCB de 2 mm. Una pista más angosta resuena casi igual pero tiene menos ancho de banda.</p></details>
+<div class="row"><button type="button" id="ed-sug" class="on">Calcular antena</button></div>
+
+<h4 class="step"><i>2</i>Tu antena, a escala</h4>
+<p class="exp">Café = cobre. Los números son el largo de cada tramo en mm. El círculo blanco es donde se conecta el coaxial (se corta ahí el alambre y queda un hueco de 2 mm).</p>
+<canvas id="ed-cv" style="height:260px;margin-top:6px;touch-action:none"></canvas>
+<p class="steps" id="ed-dim"></p>
+
+<h4 class="step"><i>3</i>¿Va a funcionar?</h4>
+<div class="verdict" id="ed-ver">Pulsa «Calcular antena».</div>
+<div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
+<div><span>Frecuencia donde mejor trabaja</span><strong id="o-fr">—</strong></div>
+<div><span>Cuánto rebota en tu frecuencia (S11)</span><strong id="o-s">—</strong></div>
+<div><span>Impedancia en tu frecuencia</span><strong id="o-z">—</strong></div>
+<div><span>Rango que cubre (S11 menor que −10 dB)</span><strong id="o-bw">—</strong></div>
+<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div></div>
+<p class="exp">S11: −10 dB = rebota el 10 % de la potencia; −20 dB = el 1 %. Menor (más negativo) es mejor. Ganancia en dBi: 2.15 es la de un dipolo solo; más de eso significa que concentra la potencia hacia un lado.</p>
+
+<h4 class="step"><i>4</i>Cómo conectarla</h4>
+<div class="conn" id="ed-conn"></div>
+<p class="steps" id="o-m"></p>
+
+<h4 class="step"><i>5</i>Modifícala y mira qué pasa</h4>
+<div class="row" id="ed-mode"><button type="button" data-m="move" class="on">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover conexión</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
 <p class="steps" id="ed-hint"></p>
 <p class="steps" id="ed-st"></p>
-<div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
-<div><span>Resuena en (mejor S11)</span><strong id="o-fr">—</strong></div><div><span>S11 a tu frecuencia</span><strong id="o-s">—</strong></div>
-<div><span>Impedancia a tu frecuencia</span><strong id="o-z">—</strong></div><div><span>Ancho de banda S11 &lt; −10 dB</span><strong id="o-bw">—</strong></div>
-<div><span id="o-gl">Ganancia máxima</span><strong id="o-g">—</strong></div><div><span>Dirección máxima ÷ opuesta</span><strong id="o-fb">—</strong></div></div>
-<div class="out" style="grid-template-columns:1fr"><div><span>Cómo conectarla a un coaxial de 50 Ω</span><p id="o-m" style="margin:4px 0 0;font-size:15px"></p></div></div>
-<h4 style="margin-top:14px">S11 contra frecuencia</h4>
-<canvas id="ed-s11" style="height:200px"></canvas>
-<h4 style="margin-top:14px">Patrón (dBi)</h4>
-<p class="legend"><b style="background:var(--acc)"></b>corte horizontal de la tarjeta<b style="background:var(--blu)"></b>corte vertical. Arriba = frente (se aleja de la placa metálica).</p>
-<canvas id="ed-pat" style="height:300px"></canvas>
-<p class="steps"><b>Qué modela y qué no.</b> Cada trazo es un alambre delgado en el aire, con radio equivalente = ancho ÷ 4 (equivalencia clásica de una cinta plana). La placa metálica se modela infinita; una placa real más chica que la antena refleja peor (capítulo 11). <b>No</b> modela:
-• el FR-4: en PCB la antena resuena unos porcentajes más abajo [sin verificar cuánto exactamente]; déjala un poco larga y recorta midiendo.
-• uniones entre trazos: cada trazo es independiente. Sirve para elementos parásitos (Yagi), no para formas en T.
-• pérdidas del cobre ni de las bobinas de la red.
-Validación contra NEC2 a 433.92 MHz, dipolo de 325.7 mm con alambre de 2 mm: este simulador da 68.4 − j12 Ω y NEC2 da 69.8 − j7.5 Ω. Sobre un plano a 50 mm: 10.9 contra 11.2 Ω, y 8.90 dBi contra 8.9 dBi. Equivale a alrededor de 1 % de error en la frecuencia de resonancia.</p>
+
+<details><summary>Gráficas: S11 contra frecuencia y patrón</summary>
+<canvas id="ed-s11" style="height:200px;margin-top:8px"></canvas>
+<p class="exp">La línea punteada es tu frecuencia. Donde la curva baja más es donde la antena trabaja mejor.</p>
+<canvas id="ed-pat" style="height:300px;margin-top:8px"></canvas>
+<p class="legend"><b style="background:var(--acc)"></b>vista a lo ancho<b style="background:var(--blu)"></b>vista a lo alto. Arriba = frente (lado contrario al metal).</p></details>
+
+<details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). No incluye el FR-4: en PCB la antena resuena unos porcentajes más abajo, así que hazla un poco larga y recórtala midiendo [sin verificar cuánto exactamente]. No permite uniones en T entre trazos. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
 </div></main>
