@@ -235,14 +235,25 @@
 <li><p><strong>Los círculos completos</strong> son R constante; <strong>los arcos</strong> que salen de la punta derecha son X constante. Los números de la carta están divididos entre 50: el círculo "1" es R = 50 Ω, el arco "+1" es X = +50 Ω.</p></li>
 <li><p><strong>La distancia al centro</strong> es |Γ|: de ahí salen la ROE y la pérdida de retorno. Un círculo alrededor del centro es ROE constante.</p></li></ul>
 <p><strong>Cómo se mueve el punto con cada componente.</strong> Una bobina en serie lo sube por su círculo de R constante; un capacitor en serie lo baja por el mismo círculo. En paralelo se mueve por círculos de G constante (los mismos círculos, girados): un capacitor en paralelo lo baja, una bobina en paralelo lo sube. Un tramo de cable de 50 Ω lo gira alrededor del centro en sentido horario: λ/2 de cable da una vuelta completa. Adaptar una antena es llevar el punto al centro con esos movimientos; la red L (capítulo 12.1) es un movimiento en serie y uno en paralelo.</p>
-<div class="lab sim" id="lab-smith"><h4>Carta de Smith con datos de NEC2</h4><p class="why">La curva es el dipolo de 325.7 mm del capítulo 9 simulado de 250 a 700 MHz. Mueve la frecuencia y mira el punto. Luego agrega cable entre el analizador y la antena, con y sin pérdida: así ves por qué hay que calibrar en la punta del cable.</p>
-<canvas id="sm-cv" style="height:auto;aspect-ratio:1/1"></canvas>
-<div class="grid" style="margin-top:10px"><label>Frecuencia <b id="sm-fv"></b><input id="sm-f" type="range" min="0" max="90" step="1" value="37"></label>
-<label>Cable de 50 Ω entre analizador y antena <b id="sm-lv"></b><input id="sm-l" type="range" min="0" max="200" step="1" value="0"></label>
-<label>Pérdida del cable <b id="sm-av"></b><input id="sm-a" type="range" min="0" max="2" step="0.05" value="0"></label></div>
-<div class="out"><div><span>Z que ve el analizador</span><strong id="sm-z"></strong></div><div><span>|Γ|</span><strong id="sm-g"></strong></div><div><span>ROE</span><strong id="sm-v"></strong></div><div><span>Pérdida de retorno</span><strong id="sm-rl"></strong></div></div>
+<div class="lab sim" id="lab-smith"><h4>Carta de Smith con barrido, como en el analizador</h4><p class="why">Igual que el JDSU: pones frecuencia inicial y final, el aparato pinta un punto por frecuencia y salen como una línea. Los marcadores leen la Z en una frecuencia. La antena se calcula en vivo con el mismo solver de momentos del simulador (validado contra NEC2).</p>
+<div class="grid">
+<label>Qué está conectado<select id="sm-ant"><option value="dip">Dipolo de alambre</option><option value="refl">Dipolo con placa metálica detrás</option><option value="rlc">Circuito RLC serie</option><option value="r">Resistencia sola</option></select></label>
+<label id="sm-p1l"><span id="sm-p1t">Largo del dipolo (cm)</span><input id="sm-p1" type="number" value="32.6" step="0.1" min="0.1"></label>
+<label id="sm-p2l"><span id="sm-p2t">Distancia a la placa (mm)</span><input id="sm-p2" type="number" value="50" step="1" min="1"></label>
+<label>Frecuencia inicial (MHz)<input id="sm-f1" type="number" value="300" step="any" min="1"></label>
+<label>Frecuencia final (MHz)<input id="sm-f2" type="number" value="600" step="any" min="1"></label>
+<label>Puntos<input id="sm-n" type="number" value="101" step="1" min="11" max="401"></label>
+<label>Cable sin calibrar (cm)<input id="sm-l" type="number" value="0" step="1" min="0"></label>
+<label>Pérdida del cable (dB/m)<input id="sm-a" type="number" value="0" step="0.1" min="0"></label>
+<label>Marcador 1 (MHz)<input id="sm-m1" type="number" value="433.92" step="any"></label>
+<label>Marcador 2 (MHz)<input id="sm-m2" type="number" value="" step="any" placeholder="apagado"></label>
+<label>Marcador 3 (MHz)<input id="sm-m3" type="number" value="" step="any" placeholder="apagado"></label>
+</div>
+<canvas id="sm-cv" style="height:auto;aspect-ratio:1/1;margin-top:10px"></canvas>
+<div class="scroll"><table id="sm-tab"></table></div>
+<canvas id="sm-rlc" style="height:170px;margin-top:10px"></canvas>
 <p class="steps" id="sm-st"></p>
-<p class="steps">Cable: factor de velocidad 0.66, como el RG-58 o el RG-316 [típico; revisa la hoja de tu cable]. Z que se ve a través del cable: Z<sub>in</sub> = 50·(Z + j50·tan βl)/(50 + jZ·tan βl), con β = 2πf/(0.66c), y con pérdida Γ<sub>in</sub> = Γ·e<sup>−2αl</sup>.</p></div>
+<p class="steps">Cable: factor de velocidad 0.66, como RG-58 o RG-316 [típico; revisa tu cable]. Γ a través del cable = Γ<sub>antena</sub>·e<sup>−2αl</sup>·e<sup>−j2βl</sup>, con β = 2πf/(0.66c). Abajo: la pérdida de retorno contra frecuencia, que es la otra pantalla del analizador.</p></div>
 <h3 id="125-medir-con-un-analizador-de-cables-y-antenas">12.5 Medir con un analizador de cables y antenas (JDSU / VIAVI)</h3>
 <p>Un analizador de cables y antenas, como los JDSU/VIAVI CellAdvisor JD720C, es un VNA de un puerto hecho para campo. Mide cuánto rebota en su conector a cada frecuencia y de ahí calcula todo lo demás. La serie JD720C ofrece reflexión (ROE o pérdida de retorno), distancia a falla (DTF), pérdida de cable con un puerto, fase de un puerto y carta de Smith; la transmisión de dos puertos solo viene en el JD725C y el JD726C. Lo mismo hace un NanoVNA, con otros menús.</p>
 <p><strong>Paso 0: calibrar (OSL).</strong> El aparato mide en su conector; todo lo que pongas entre el conector y la antena (adaptadores, un cable) también se mide. La calibración Open–Short–Load mueve el punto de referencia: le conectas un abierto, un corto y una carga de 50 Ω conocidos, y desde ese momento mide como si estuviera en ese punto. Calibra en la punta del cable que vas a usar, en el mismo rango de frecuencias que vas a medir. Si cambias el rango o el cable, vuelve a calibrar [regla general de VNA; tu modelo puede interpolar dentro del rango calibrado].</p>

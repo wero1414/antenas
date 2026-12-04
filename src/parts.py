@@ -536,29 +536,51 @@ const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10
  ['nf-d','nf-n','nf-w','nf-s','nf-t','nf-c','nf-i'].forEach(i=>$(i).addEventListener('input',calc));new ResizeObserver(calc).observe(cv)}}
 
 /* Smith */
-{const cv=$('sm-cv');if(cv&&typeof NEC!=='undefined'){const SW=NEC.sweep,C=299792458;
+{const cv=$('sm-cv');if(cv&&typeof MOM!=='undefined'){const C=299792458;
  const cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]};
  const G=z=>cdiv([z[0]-50,z[1]],[z[0]+50,z[1]]),Zg=g=>{const z=cdiv([1+g[0],g[1]],[1-g[0],-g[1]]);return[50*z[0],50*z[1]]};
  const thru=(z,f,l,adb)=>{if(l===0&&adb===0)return z;const b=2*Math.PI*f/(0.66*C),g=G(z),ph=-2*b*l,att=Math.pow(10,-2*adb*l/20);return Zg(cmul(g,[att*Math.cos(ph),att*Math.sin(ph)]))};
- const draw=()=>{const fi=+$('sm-f').value,l=+$('sm-l').value/100,adb=+$('sm-a').value,[c,W,H]=fit(cv),R=Math.min(W,H)/2-14,cx=W/2,cy=H/2,P=g=>[cx+g[0]*R,cy-g[1]*R];
+ let cache={key:'',pts:[]};
+ const ui=()=>{const a=$('sm-ant').value;$('sm-p2l').style.display=(a==='refl'||a==='rlc')?'':'none';
+  $('sm-p1t').textContent={dip:'Largo del dipolo (cm)',refl:'Largo del dipolo (cm)',rlc:'R (Ω)',r:'R (Ω)'}[a];$('sm-p2t').textContent=a==='rlc'?'Resonancia (MHz) con Q = 10':'Distancia a la placa (mm)'};
+ function antZ(f){const a=$('sm-ant').value,p1=+$('sm-p1').value,p2=+$('sm-p2').value;
+  if(a==='r')return[p1,0];
+  if(a==='rlc'){const f0=p2*1e6,Q=10,w0=2*Math.PI*f0,L=Q*p1/w0,Cc=1/(w0*w0*L),w=2*Math.PI*f;return[p1,w*L-1/(w*Cc)]}
+  return null}
+ function sweep(){const a=$('sm-ant').value,p1=+$('sm-p1').value,p2=+$('sm-p2').value,f1=+$('sm-f1').value*1e6,f2=+$('sm-f2').value*1e6,n=Math.max(11,Math.min(401,+$('sm-n').value|0));
+  const key=[a,p1,p2,f1,f2,n].join();if(cache.key===key)return cache.pts;const pts=[];
+  let model=null,fu=0;if(a==='dip'||a==='refl'){const L=p1/100,seg=Math.max(21,Math.min(81,Math.round(L/(C/f2/30))|1));const P=[];for(let i=0;i<=seg;i++)P.push([-L/2+L*i/seg,0]);model=MOM.build([{pts:P}],0.001);fu=(seg/2|0)-1}
+  for(let i=0;i<n;i++){const f=f1+(f2-f1)*i/(n-1);let z=antZ(f);if(!z){const s=MOM.solve(model,f,[{u:fu,V:1}],a==='refl'?p2/1000:null),r=s.I.re[fu],im=s.I.im[fu],d=r*r+im*im;z=[r/d,-im/d]}pts.push([f,z])}
+  cache={key,pts};return pts}
+ const draw=()=>{ui();const l=+$('sm-l').value/100,adb=+$('sm-a').value,f1=+$('sm-f1').value*1e6,f2=+$('sm-f2').value*1e6;if(!(f2>f1)){$('sm-st').textContent='La frecuencia final tiene que ser mayor que la inicial.';return}
+  const pts=sweep().map(([f,z])=>[f,thru(z,f,l,adb)]);
+  let [c,W,H]=fit(cv);const R=Math.min(W,H)/2-14,cx=W/2,cy=H/2,P=g=>[cx+g[0]*R,cy-g[1]*R];
   c.clearRect(0,0,W,H);c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();c.strokeStyle=col('--line');c.lineWidth=1;
   for(const r of [0.2,0.5,1,2,5]){c.beginPath();c.arc(cx+r/(1+r)*R,cy,R/(1+r),0,7);c.stroke()}
   for(const x of [0.2,0.5,1,2,5])for(const sg of [1,-1]){c.beginPath();c.arc(cx+R,cy-sg*R/x,R/x,0,7);c.stroke()}
-  c.beginPath();c.moveTo(cx-R,cy);c.lineTo(cx+R,cy);c.stroke();
-  // VSWR 2 circle
-  c.setLineDash([4,4]);c.strokeStyle=col('--mut');c.beginPath();c.arc(cx,cy,R/3,0,7);c.stroke();c.setLineDash([]);c.restore();
+  c.beginPath();c.moveTo(cx-R,cy);c.lineTo(cx+R,cy);c.stroke();c.setLineDash([4,4]);c.strokeStyle=col('--mut');c.beginPath();c.arc(cx,cy,R/3,0,7);c.stroke();c.setLineDash([]);c.restore();
   c.strokeStyle=col('--mut');c.lineWidth=1.5;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
-  c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';[[0.2,'10'],[0.5,'25'],[1,'50'],[2,'100'],[5,'250']].forEach(([r,t])=>{const x=cx+(r-1)/(r+1)*R;c.fillText(t,x+2,cy-3)});
+  c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';[[0.2,'10'],[0.5,'25'],[1,'50'],[2,'100'],[5,'250']].forEach(([r,t])=>{c.fillText(t,cx+(r-1)/(r+1)*R+2,cy-3)});
   c.fillText('corto',cx-R+2,cy+14);c.textAlign='right';c.fillText('abierto',cx+R-2,cy+14);c.textAlign='left';c.fillText('inductivo',cx-20,cy-R+24);c.fillText('capacitivo',cx-24,cy+R-14);c.fillText('ROE 2',cx+R/3*0.72,cy-R/3*0.72);
-  c.strokeStyle=col('--acc');c.lineWidth=2;c.beginPath();SW.forEach((p,i)=>{const q=P(G(thru([p[1],p[2]],p[0]*1e6,l,adb)));i?c.lineTo(...q):c.moveTo(...q)});c.stroke();
-  const p=SW[fi],z=thru([p[1],p[2]],p[0]*1e6,l,adb),g=G(z),m=Math.hypot(...g),q=P(g);
-  c.fillStyle='#fff';c.strokeStyle=col('--ink');c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke();
-  [['250',0],['700',SW.length-1]].forEach(([t,i])=>{const qq=P(G(thru([SW[i][1],SW[i][2]],SW[i][0]*1e6,l,adb)));c.fillStyle=col('--mut');c.fillText(t+' MHz',qq[0]+6,qq[1])});
-  $('sm-fv').textContent=p[0]+' MHz';$('sm-lv').textContent=fmt(l*100,0)+' cm';$('sm-av').textContent=fmt(adb,2)+' dB/m';
-  $('sm-z').textContent=fmt(z[0],1)+(z[1]<0?' − j':' + j')+fmt(Math.abs(z[1]),1)+' Ω';$('sm-g').textContent=fmt(m,3);$('sm-v').textContent=m>0.999?'∞':fmt((1+m)/(1-m),2);$('sm-rl').textContent=fmt(-20*Math.log10(m),1)+' dB';
-  const z0=[p[1],p[2]],m0=Math.hypot(...G(z0));
-  $('sm-st').textContent=(l===0?'Sin cable: es la Z real de la antena. ':`Con ${fmt(l*100,0)} cm de cable la curva gira y la Z leída cambia, aunque la antena es la misma. `)+(adb>0&&l>0?`La pérdida encoge la curva hacia el centro: la ROE leída (${fmt((1+m)/(1-m),2)}) es mejor que la real de la antena (${fmt((1+m0)/(1-m0),2)}).`:l>0?`Sin pérdida la ROE no cambia (${fmt((1+m)/(1-m),2)}): el punto solo gira alrededor del centro.`:'')};
- ['sm-f','sm-l','sm-a'].forEach(i=>$(i).addEventListener('input',draw));new ResizeObserver(draw).observe(cv)}}
+  c.strokeStyle=col('--acc');c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>{const q=P(G(p[1]));i?c.lineTo(...q):c.moveTo(...q)});c.stroke();
+  const st=P(G(pts[0][1])),en=P(G(pts.at(-1)[1]));c.fillStyle=col('--mut');c.fillText('inicio',st[0]+6,st[1]+4);c.fillText('fin',en[0]+6,en[1]+4);
+  const at=f=>{if(!(f>=f1&&f<=f2))return null;const k=(f-f1)/(f2-f1)*(pts.length-1),i=Math.min(pts.length-2,Math.floor(k)),u=k-i,a=pts[i][1],b=pts[i+1][1];return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]};
+  const cols=['#ffffff','#7fb0ff','#ff9a62'];let rows='<thead><tr><th>Marcador</th><th>f</th><th>Z</th><th>ROE</th><th>Pérdida de retorno</th></tr></thead><tbody>';
+  ['sm-m1','sm-m2','sm-m3'].forEach((id,k)=>{const v=$(id).value;if(v==='')return;const f=+v*1e6,z=at(f);if(!z){rows+=`<tr><td>M${k+1}</td><td>${fmt(f/1e6,2)} MHz</td><td colspan="3">fuera del barrido</td></tr>`;return}
+   const g=G(z),m=Math.hypot(...g),q=P(g);c.fillStyle=cols[k];c.strokeStyle=col('--ink');c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke();c.fillStyle=col('--ink');c.font='bold 11px Red Hat Text,sans-serif';c.fillText('M'+(k+1),q[0]+9,q[1]-6);c.font='11px Red Hat Text,sans-serif';
+   rows+=`<tr><td>M${k+1}</td><td>${fmt(f/1e6,2)} MHz</td><td>${fmt(z[0],1)} ${z[1]<0?'−':'+'} j${fmt(Math.abs(z[1]),1)} Ω</td><td>${m>0.999?'∞':fmt((1+m)/(1-m),2)}</td><td>${fmt(-20*Math.log10(m),1)} dB</td></tr>`});
+  $('sm-tab').innerHTML=rows+'</tbody>';
+  // RL vs f
+  [c,W,H]=fit($('sm-rlc'));c.clearRect(0,0,W,H);const m0=30,x=f=>m0+(f-f1)/(f2-f1)*(W-m0-8),y=d=>8+(Math.min(d,30)/30)*(H-30);
+  c.strokeStyle=col('--line');c.fillStyle=col('--mut');[0,10,20,30].forEach(d=>{c.beginPath();c.moveTo(m0,y(d));c.lineTo(W-8,y(d));c.stroke();c.fillText(d+' dB',0,y(d)+4)});
+  c.fillText(fmt(f1/1e6,1)+' MHz',m0,H-4);c.textAlign='right';c.fillText(fmt(f2/1e6,1)+' MHz',W-8,H-4);c.textAlign='left';
+  c.strokeStyle=col('--acc');c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>{const d=-20*Math.log10(Math.hypot(...G(p[1])));i?c.lineTo(x(p[0]),y(d)):c.moveTo(x(p[0]),y(d))});c.stroke();c.lineWidth=1;
+  ['sm-m1','sm-m2','sm-m3'].forEach((id,k)=>{const v=$(id).value;if(v===''||!(+v*1e6>=f1&&+v*1e6<=f2))return;c.strokeStyle=cols[k]==='#ffffff'?col('--ink'):cols[k];c.setLineDash([3,3]);c.beginPath();c.moveTo(x(+v*1e6),8);c.lineTo(x(+v*1e6),H-22);c.stroke();c.setLineDash([])});
+  $('sm-st').textContent=`${pts.length} frecuencias de ${fmt(f1/1e6,1)} a ${fmt(f2/1e6,1)} MHz. `+(l>0?`Con ${fmt(l*100,0)} cm de cable sin calibrar la línea gira alrededor del centro${adb>0?' y se encoge hacia él por la pérdida':''}; más cable o más ancho de barrido = más vueltas.`:'Sin cable: es la Z real de lo que está conectado.')};
+ let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(draw,120)};
+ ['sm-ant','sm-p1','sm-p2','sm-f1','sm-f2','sm-n','sm-l','sm-a','sm-m1','sm-m2','sm-m3'].forEach(i=>$(i).addEventListener('input',later));
+ $('sm-ant').addEventListener('change',()=>{const a=$('sm-ant').value;if(a==='rlc'){$('sm-p1').value=20;$('sm-p2').value=433.92}else if(a==='r'){$('sm-p1').value=100}else{$('sm-p1').value=32.6;$('sm-p2').value=50}later()});
+ new ResizeObserver(later).observe(cv)}}
 /* DTF */
 {if($('dt-s')){const calc=()=>{const sp=+$('dt-s').value*1e6,vf=+$('dt-v').value,n=+$('dt-n').value,a=+$('dt-a').value/100,L=+$('dt-L').value,rl=+$('dt-r').value;
  const res=1.5e8*vf/sp,one=a*L;$('dt-res').textContent=res<1?fmt(res*100,1)+' cm':fmt(res,2)+' m';$('dt-max').textContent=fmt((n-1)*res,1)+' m';$('dt-one').textContent=fmt(one,2)+' dB';
