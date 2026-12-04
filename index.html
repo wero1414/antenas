@@ -511,6 +511,7 @@ a{color:var(--blu)}
 <tr><td>36 mm</td><td>2000 MHz o menos</td><td>2450 MHz (−11.8 dB)</td></tr>
 <tr><td>40 mm</td><td>2000 MHz o menos</td><td>2300 MHz (−17.5 dB)</td></tr>
 <tr><td>44 mm</td><td>2000 MHz o menos</td><td>2150 MHz (−35 dB)</td></tr></tbody></table></div>
+<p>En el <a href="editor.html">diseñador de antenas</a> elige «F invertida en meandro», 2.45 GHz, pista de 0.5 mm, 15 mm de ancho máximo y unos 6 mm libres arriba de la tierra. En el aire no le alcanza el espacio para resonar. Con FR-4 de 1.6 mm (εeff 1.6) resuelve un brazo de unos 30 mm de cobre con 9 vueltas de 90° en unos 13 × 5.5 mm, cerca de los 15.2 × 5.7 mm de AN043. Eso muestra por qué esa antena solo funciona sobre la tarjeta: el FR-4 es parte del diseño.</p>
 <p>Con el mismo cobre, el meandro resuena cientos de MHz más arriba. Para llegar a 2.45 GHz, el recto necesita unos 28 mm y el meandro unos 36 a 38 mm.</p>
 <p><strong>Cómo funciona junto al resto de la tarjeta.</strong> La F es medio dipolo; la otra mitad es el plano de tierra de toda la tarjeta, donde también circula corriente de antena. Por eso:</p>
 <ul><li><p>Espressif pide al menos 15 mm sin cobre, pistas ni componentes alrededor de la antena si no puede quedar fuera del borde de la tarjeta, con el punto de alimentación del lado de la tarjeta.</p></li>

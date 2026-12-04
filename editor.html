@@ -104,9 +104,11 @@ a{color:var(--blu)}
 <label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
 <label>Material alrededor<select id="ed-mat"><option value="air">Aire (alambre suelto)</option><option value="fr4">PCB FR-4 de 1.6 mm (εeff ≈ 1.6)</option><option value="custom">Calibrado por mí (εeff)</option></select></label>
 <label id="ed-epsl" style="display:none">εeff calibrada<input id="ed-eps" type="number" value="1.6" step="0.01" min="1" max="5"></label>
-<label>Tipo de antena<select id="ed-t"><option value="auto">Dipolo: la forma que quepa (sin tierra)</option><option value="ifa">F invertida sobre la tierra de la tarjeta (como el ESP32)</option><option value="mono">Monopolo sobre la tierra de la tarjeta</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
+<label>Tipo de antena<select id="ed-t"><option value="auto">Dipolo: la forma que quepa (sin tierra)</option><option value="ifa">F invertida recta sobre la tierra de la tarjeta</option><option value="mifa">F invertida en meandro, ángulos de 90° (como el ESP32 / TI AN043)</option><option value="mono">Monopolo sobre la tierra de la tarjeta</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
 <label><span style="color:var(--ink)"><input id="ed-g" type="checkbox"> La tarjeta tiene plano de tierra</span></label>
 <label id="ed-ghl" style="display:none">Alto del plano de tierra, desde abajo (cm)<input id="ed-gh" type="number" value="6" step="0.5" min="0.5"></label>
+<label id="ed-awl" style="display:none">Ancho máximo para la antena (mm)<input id="ed-aw" type="number" value="15" step="0.5" min="3"></label>
+<label id="ed-pl" style="display:none">Paso del zigzag (mm, de centro a centro)<input id="ed-p" type="number" value="2" step="0.1" min="0.5"></label>
 </div>
 <details><summary>Conductor y material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
 <label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
@@ -336,6 +338,14 @@ function ifaGeo(La,sx){const g=GND();if(!g)return null;const m=Math.max(0.001,TW
  let arm=[[x0,yg+hA],[xf,yg+hA]];const run=xmax-x0;
  if(La<=run)arm.push([x0+La,yg+hA]);else{const down=La-run,maxd=hA-Math.max(0.0015,2*TW());if(down>maxd)return null;arm.push([xmax,yg+hA],[xmax,yg+hA-down])}
  return{ws:[{pts:[[x0,yg],[x0,yg+hA]]},{pts:[[xf,yg],[xf,yg+hA]]},{pts:arm}],fd:{wi:1,p:[xf,yg+hA*0.25]},kind:`F invertida (brazo ${fmt(La*1000,1)} mm, toma a ${fmt(sx*1000,1)} mm del corto, altura ${fmt(hA*1000,1)} mm)`}}
+
+// F invertida en meandro: después de la toma, el brazo baja y sube en zigzag con ángulos de 90°, dentro del ancho permitido
+function mifaGeo(La,sx){const g=GND();if(!g)return null;const m=Math.max(0.001,TW()),yg=g.y1,ha=BH()/2-yg-m;if(ha<0.002)return null;
+ const hA=Math.min(ha,lam()/KF()/16),x0=-BW()/2+m,xf=x0+sx,xmax=Math.min(BW()/2-m,x0+(+$('ed-aw').value)/1000),p=Math.max(+$('ed-p').value/1000,2*TW()),cl=Math.max(0.001,TW()),yt=yg+hA,yb=yg+cl,v=yt-yb;
+ if(v<=0||xf+p>xmax)return null;const lead=Math.min(p,0.002);let x=xf+lead,left=La-(x-x0);if(left<=0)return null;
+ const arm=[[x0,yt],[xf,yt],[x,yt]];let y=yt,dir=-1;
+ while(left>1e-6){const dv=Math.min(v,left);y+=dir*dv;arm.push([x,y]);left-=dv;if(left<=1e-6)break;if(x+p>xmax)return null;const dx=Math.min(p,left);x+=dx;arm.push([x,y]);left-=dx;dir=-dir}
+ const nb=arm.length-3;return{ws:[{pts:[[x0,yg],[x0,yt]]},{pts:[[xf,yg],[xf,yt]]},{pts:arm}],fd:{wi:1,p:[xf,yg+hA*0.25]},kind:`F invertida en meandro: ${fmt(La*1000,1)} mm de cobre en el brazo, ${nb} vueltas de 90°, ocupa ${fmt((x-x0+TW())*1000,1)} × ${fmt(hA*1000,1)} mm, toma a ${fmt(sx*1000,1)} mm del corto`}}
 function monoGeo(La){const g=GND();if(!g)return null;const m=Math.max(0.001,TW()),yg=g.y1,ha=BH()/2-yg-m;if(ha<0.003)return null;
  const up=Math.min(La,ha),side=La-up,xmax=BW()/2-m;if(side>xmax)return null;const pts=[[0,yg],[0,yg+up]];if(side>0)pts.push([side,yg+up]);
  return{ws:[{pts}],fd:{wi:0,p:[0,yg+Math.min(up*0.08,0.003)]},kind:side>0?`monopolo doblado en L (${fmt(La*1000,1)} mm)`:`monopolo recto de ${fmt(La*1000,1)} mm`}}
@@ -347,7 +357,7 @@ function tuneLen(make,lo,hi,f){let prev=null,br=null;const N=14;
 /* ---------- MoM wrappers ---------- */
 const EPS=()=>{const m=$('ed-mat').value;return m==='air'?1:m==='fr4'?1.6:Math.max(1,+$('ed-eps').value||1)};
 const KF=()=>Math.sqrt(EPS()); // medio efectivo: Z(f) = Z_aire(f·√εeff)/√εeff
-const GND=()=>{const t=$('ed-t').value;if(!(t==='ifa'||t==='mono'||$('ed-g').checked))return null;const gh=Math.min(BH()*0.95,+$('ed-gh').value/100);return{x0:-BW()/2,x1:BW()/2,y0:-BH()/2,y1:-BH()/2+gh}};
+const GND=()=>{const t=$('ed-t').value;if(!(t==='ifa'||t==='mifa'||t==='mono'||$('ed-g').checked))return null;const gh=Math.min(BH()*0.95,+$('ed-gh').value/100);return{x0:-BW()/2,x1:BW()/2,y0:-BH()/2,y1:-BH()/2+gh}};
 const CU=()=>$('ed-cu').value;
 const RAD=()=>CU()==='wire'?TW()/2:TW()/4;
 const Rp=f=>{const Rs=Math.sqrt(Math.PI*f*4e-7*Math.PI/5.8e7);return CU()==='wire'?Rs/(Math.PI*TW()):Rs/(2*(TW()+(+CU())*1e-6))};
@@ -379,11 +389,11 @@ function effRad(model,sol,fu,f){const Pin=0.5*sol.I.re[fu];let Pl=0;model.U.forE
 
 /* ---------- suggest: pick a shape that fits and tune its length to X=0 ---------- */
 function suggest(){const f=F0(),l=lam(),t=$('ed-t').value;
- if(t==='ifa'||t==='mono'){note='';const le=l/KF();let best=null;
+ if(t==='ifa'||t==='mifa'||t==='mono'){note='';const le=l/KF();let best=null;
   if(t==='mono'){best=tuneLen(La=>monoGeo(La),0.1*le,0.4*le,f)}
-  else{for(const sx of [0.0015,0.0025,0.004,0.006,0.009,0.013]){const r=tuneLen(La=>ifaGeo(La,sx),0.12*le,0.4*le,f);if(!r)continue;r.sx=sx;if(!best||(r.res&&!best.res)||(r.res===best.res&&Math.abs(r.z[0]-50)<Math.abs(best.z[0]-50)))best=r}}
+  else{const geo=t==='mifa'?mifaGeo:ifaGeo;for(const sx of (t==='mifa'?[0.001,0.0015,0.002,0.0025,0.003,0.0035,0.004,0.005,0.006]:[0.0015,0.0025,0.004,0.006,0.009,0.013])){const r=tuneLen(La=>geo(La,sx),0.12*le,(t==='mifa'?0.7:0.4)*le,f);if(!r)continue;r.sx=sx;if(!best||(r.res&&!best.res)||(r.res===best.res&&Math.abs(r.z[0]-50)<Math.abs(best.z[0]-50)))best=r}}
   if(!best){$('ed-ver').className='verdict bad';$('ed-ver').textContent='No cabe: deja más espacio arriba del plano de tierra (alto de la tarjeta menos el alto del plano).';return}
-  {const keep=note;save();note=keep}wires=best.g.ws;feed=best.g.fd;note=`Sugerencia: ${best.g.kind}`+(best.res?`, sintonizada para ${fmt(f/1e6,2)} MHz.`:'. No llega a resonar en ese espacio: es la más larga que cabe.');
+  {const keep=note;save();note=keep}wires=best.g.ws;feed=best.g.fd;note=`Sugerencia: ${best.g.kind}`+(t==='mifa'?'. Cada vuelta de 90° deja dos tramos verticales vecinos con corrientes opuestas que se cancelan en parte: por eso lleva más cobre que una F recta (capítulo 15.3) y su banda es más angosta':'')+(best.res?`, sintonizada para ${fmt(f/1e6,2)} MHz.`:'. No llega a resonar en ese espacio: es la más larga que cabe.');
   res=null;draw();run();return}
  let make,lo,hi,kind;
  if($('ed-t').value==='yagi'){make=La=>({ws:yagi(La),kind:'Yagi de 3 elementos'});lo=0.2*l;hi=0.26*l}
@@ -516,7 +526,7 @@ $('ed-clear').onclick=()=>{save();wires=[];feed=null;res=null;draw();$('ed-st').
 document.querySelectorAll('#ed-mode [data-m]').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;document.querySelectorAll('#ed-mode [data-m]').forEach(x=>x.classList.toggle('on',x===b));hint();draw()});
 $('ed-sug').onclick=()=>{$('ed-ver').className='verdict';$('ed-ver').textContent='Calculando la antena que cabe y ajustando su largo…';setTimeout(suggest,20)};
 ['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('change',()=>{wires.forEach(w=>w.pts=w.pts.map(clampB));if(feed)feed.p=clampB(feed.p);resize();schedule()}));
-['ed-f','ed-w','ed-h','ed-r','ed-cu','ed-mat','ed-eps','ed-b1','ed-b2','ed-g','ed-gh','ed-t'].forEach(i=>$(i).addEventListener('change',()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';const t=$('ed-t').value;$('ed-ghl').style.display=(t==='ifa'||t==='mono'||$('ed-g').checked)?'':'none';$('ed-epsl').style.display=$('ed-mat').value==='custom'?'':'none';hint();res=null;draw();schedule()}));
+['ed-f','ed-w','ed-h','ed-r','ed-cu','ed-mat','ed-eps','ed-b1','ed-b2','ed-g','ed-gh','ed-t','ed-aw','ed-p'].forEach(i=>$(i).addEventListener('change',()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';const t=$('ed-t').value;$('ed-ghl').style.display=(t==='ifa'||t==='mifa'||t==='mono'||$('ed-g').checked)?'':'none';$('ed-awl').style.display=$('ed-pl').style.display=t==='mifa'?'':'none';$('ed-epsl').style.display=$('ed-mat').value==='custom'?'':'none';hint();res=null;draw();schedule()}));
 document.querySelectorAll('#ed-pre button').forEach(b=>b.onclick=()=>{$('ed-f').value=b.dataset.f;const bb=BANDS[b.dataset.f];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]};document.querySelectorAll('#ed-pre button').forEach(x=>x.classList.toggle('on',x===b));hint();$('ed-sug').click()});
 
 

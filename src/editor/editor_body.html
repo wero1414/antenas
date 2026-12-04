@@ -27,9 +27,11 @@
 <label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
 <label>Material alrededor<select id="ed-mat"><option value="air">Aire (alambre suelto)</option><option value="fr4">PCB FR-4 de 1.6 mm (εeff ≈ 1.6)</option><option value="custom">Calibrado por mí (εeff)</option></select></label>
 <label id="ed-epsl" style="display:none">εeff calibrada<input id="ed-eps" type="number" value="1.6" step="0.01" min="1" max="5"></label>
-<label>Tipo de antena<select id="ed-t"><option value="auto">Dipolo: la forma que quepa (sin tierra)</option><option value="ifa">F invertida sobre la tierra de la tarjeta (como el ESP32)</option><option value="mono">Monopolo sobre la tierra de la tarjeta</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
+<label>Tipo de antena<select id="ed-t"><option value="auto">Dipolo: la forma que quepa (sin tierra)</option><option value="ifa">F invertida recta sobre la tierra de la tarjeta</option><option value="mifa">F invertida en meandro, ángulos de 90° (como el ESP32 / TI AN043)</option><option value="mono">Monopolo sobre la tierra de la tarjeta</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
 <label><span style="color:var(--ink)"><input id="ed-g" type="checkbox"> La tarjeta tiene plano de tierra</span></label>
 <label id="ed-ghl" style="display:none">Alto del plano de tierra, desde abajo (cm)<input id="ed-gh" type="number" value="6" step="0.5" min="0.5"></label>
+<label id="ed-awl" style="display:none">Ancho máximo para la antena (mm)<input id="ed-aw" type="number" value="15" step="0.5" min="3"></label>
+<label id="ed-pl" style="display:none">Paso del zigzag (mm, de centro a centro)<input id="ed-p" type="number" value="2" step="0.1" min="0.5"></label>
 </div>
 <details><summary>Conductor y material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
 <label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
