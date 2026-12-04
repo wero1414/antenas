@@ -25,22 +25,23 @@
 <label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
 <label>Banda que debe cubrir: desde (MHz)<input id="ed-b1" type="number" value="433.05" step="any"></label>
 <label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
+<label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
+<label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
 <label>Material alrededor<select id="ed-mat"><option value="air">Aire (alambre suelto)</option><option value="fr4">PCB FR-4 de 1.6 mm (εeff ≈ 1.6)</option><option value="custom">Calibrado por mí (εeff)</option></select></label>
 <label id="ed-epsl" style="display:none">εeff calibrada<input id="ed-eps" type="number" value="1.6" step="0.01" min="1" max="5"></label>
-<label>Tipo de antena<select id="ed-t"><option value="auto">Dipolo: la forma que quepa (sin tierra)</option><option value="ifa">F invertida recta sobre la tierra de la tarjeta</option><option value="mifa">F invertida en meandro, ángulos de 90° (como el ESP32 / TI AN043)</option><option value="mono">Monopolo sobre la tierra de la tarjeta</option><option value="yagi">Yagi de 3 elementos (direccional)</option></select></label>
 <label><span style="color:var(--ink)"><input id="ed-g" type="checkbox"> La tarjeta tiene plano de tierra</span></label>
-<label id="ed-ghl" style="display:none">Alto del plano de tierra, desde abajo (cm)<input id="ed-gh" type="number" value="6" step="0.5" min="0.5"></label>
-<label id="ed-awl" style="display:none">Ancho máximo para la antena (mm)<input id="ed-aw" type="number" value="15" step="0.5" min="3"></label>
-<label id="ed-pl" style="display:none">Paso del zigzag (mm, de centro a centro)<input id="ed-p" type="number" value="2" step="0.1" min="0.5"></label>
+<label id="ed-ghl">Alto del plano de tierra, desde abajo (cm; lo usan las formas sobre tierra)<input id="ed-gh" type="number" value="6" step="0.5" min="0.5"></label>
 </div>
-<details><summary>Conductor y material (opcional)</summary><div class="grid" style="margin-top:8px"><label>Grueso del alambre o ancho de la pista (mm)<input id="ed-w" type="number" value="2" step="0.1" min="0.2" max="10"></label>
-<label>Conductor<select id="ed-cu"><option value="wire">Alambre de cobre redondo</option><option value="35">Pista de PCB, cobre 1 oz (35 µm)</option><option value="70">Pista de PCB, cobre 2 oz (70 µm)</option></select></label>
-</div>
-<p class="exp">Material: una pista sobre FR-4 resuena más abajo que el mismo cobre en el aire, porque parte del campo pasa por el material. Se modela como si la antena estuviera en un medio de permitividad efectiva εeff: Z(f) = Z<sub>aire</sub>(f·√εeff)/√εeff. Para pista de 2 mm sobre FR-4 de 1.6 mm, dos dipolos medidos dieron εeff = 1.51 y 1.67 (AN-SOF, 2023); por eso 1.6. Con otro ancho, grosor o material cambia: mide una antena y en el paso 6 pulsa «Guardar como calibración». No incluye la pérdida del FR-4 (tan δ ≈ 0.02), que baja la eficiencia.</p>
-<p class="exp">2 mm sirve para alambre de cobre de calibre 12 o una pista de PCB de 2 mm. Una pista más angosta resuena casi igual pero tiene menos ancho de banda.</p></details>
-<div class="row"><button type="button" id="ed-sug" class="on">Calcular antena</button></div>
+<details><summary>Notas sobre el material y el conductor</summary><p class="exp">Material: una pista sobre FR-4 resuena más abajo que el mismo cobre en el aire, porque parte del campo pasa por el material. Se modela como si la antena estuviera en un medio de permitividad efectiva εeff: Z(f) = Z<sub>aire</sub>(f·√εeff)/√εeff. Para pista de 2 mm sobre FR-4 de 1.6 mm, dos dipolos medidos dieron εeff = 1.51 y 1.67 (AN-SOF, 2023); por eso 1.6. Con otro ancho, grosor o material cambia: mide una antena y en el paso 6 pulsa «Guardar como calibración». No incluye la pérdida del FR-4 (tan δ ≈ 0.02), que baja la eficiencia.</p><p class="exp">2 mm sirve para alambre de cobre de calibre 12 o una pista de PCB de 2 mm. Una pista más angosta resuena casi igual pero tiene menos ancho de banda.</p></details>
 
-<h4 class="step"><i>2</i>Tu antena, a escala</h4>
+
+<h4 class="step"><i>2</i>Forma de la antena</h4>
+<p class="exp">Toca una forma. Se ajusta sola a tu frecuencia; luego puedes cambiar cualquier medida y se recalcula. Los cálculos corren en segundo plano: la página no se congela.</p>
+<div class="row" id="shp" style="gap:8px"></div>
+<div class="grid" id="shp-p" style="margin-top:10px"></div>
+<p class="steps" id="shp-fit" style="font-weight:600"></p>
+<div class="row"><button type="button" id="ed-sug" class="on">Ajustar a mi frecuencia</button></div>
+<h4 class="step" style="font-size:17px">A escala</h4>
 <p class="exp">Café = cobre. Los números son el largo de cada tramo en mm. El círculo blanco es donde se conecta el coaxial (se corta ahí el alambre y queda un hueco de 2 mm).</p>
 <canvas id="ed-cv" style="height:260px;margin-top:6px;touch-action:none"></canvas>
 <p class="steps" id="ed-dim"></p>
