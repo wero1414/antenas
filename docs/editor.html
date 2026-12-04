@@ -15,7 +15,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15;text-wrap:balance}
-html{scroll-padding-top:64px;scroll-behavior:smooth}
+html{scroll-padding-top:64px;scroll-behavior:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head><body>
 <style>
@@ -86,7 +86,7 @@ a{color:var(--blu)}
 #ed .conn svg{display:block;width:100%;height:auto}
 #ed .exp{font-size:14px;color:var(--mut);margin:4px 0 0}
 #ed details{margin-top:10px}#ed summary{cursor:pointer;font-weight:600}
-@media (min-width:1100px){main{max-width:1480px}#ed .ed2{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);gap:32px;align-items:start}#ed .ed-in{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:6px}#ed .ed-out h4.step:first-child{margin-top:0}#ed .conn{max-width:760px}}
+@media (min-width:860px){main{max-width:1480px}#ed .ed2{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:28px;align-items:start}#ed .ed-in{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:6px}#ed .ed-out h4.step:first-child{margin-top:0}#ed .conn{max-width:760px}}
 </style>
 <header class="hero"><h1>Diseñador de antenas</h1>
 <p>Contesta tres preguntas y pulsa «Dame la antena». Te da el dibujo con medidas, qué comprar, cómo armarla y cómo ajustarla con el analizador.</p>
@@ -768,7 +768,7 @@ document.querySelectorAll('#sm-nb button').forEach(b=>b.onclick=()=>{NB=+b.datas
 document.querySelectorAll('.sm-pre').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{$(r.dataset.t).value=b.dataset.f;r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));go()}));
 ['sm-f1','sm-f2'].forEach(i=>$(i).addEventListener('change',go));
 document.querySelectorAll('#sm-how button').forEach(b=>b.onclick=()=>{const pcb=b.dataset.h==='pcb';$('ed-cu').value=pcb?'35':'wire';$('ed-mat').value=pcb?'fr4':'air';document.querySelectorAll('#sm-how button').forEach(x=>x.classList.toggle('on',x===b));go()});
-$('sm-go').onclick=()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';go();$('ed-st').scrollIntoView({behavior:'smooth',block:'start'})};
+$('sm-go').onclick=()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';go();$('ed-st').scrollIntoView({block:'start'})};
 $('ed-f').addEventListener('change',()=>{const v=String(+$('ed-f').value),bb=BANDS[v];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]}else{$('ed-b1').value=(+v*0.998).toFixed(2);$('ed-b2').value=(+v*1.002).toFixed(2)}});
 
 

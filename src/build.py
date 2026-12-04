@@ -27,8 +27,8 @@ nec = open('necdata.json').read()
 lab2 = '<script>' + open('editor/mom.js').read() + '</script><script>' + open('sistema/model.js').read() + '</script>' + LAB2_JS.replace('__IFA2__', open('ifa2.json').read())
 toc = '<aside class="toc" aria-label="Capítulos"><b>Capítulos</b>' + ''.join(f'<a href="#{i}">{t}</a>' for i, t in nav) + '</aside>'
 wide = '''<style>
-@media (min-width:1200px){
-.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1500px;margin:0 auto;padding:0 32px}
+@media (min-width:1000px){
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;max-width:1500px;margin:0 auto;padding:0 24px}
 .wrap>main{max-width:none;margin:0;padding:8px 0 64px}
 .wrap>main>*:not(.lab):not(.sim):not(.tw):not(table):not(figure):not(svg){max-width:820px}
 .wrap>main .lab{max-width:1180px}

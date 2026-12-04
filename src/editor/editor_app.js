@@ -316,7 +316,7 @@ document.querySelectorAll('#sm-nb button').forEach(b=>b.onclick=()=>{NB=+b.datas
 document.querySelectorAll('.sm-pre').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{$(r.dataset.t).value=b.dataset.f;r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));go()}));
 ['sm-f1','sm-f2'].forEach(i=>$(i).addEventListener('change',go));
 document.querySelectorAll('#sm-how button').forEach(b=>b.onclick=()=>{const pcb=b.dataset.h==='pcb';$('ed-cu').value=pcb?'35':'wire';$('ed-mat').value=pcb?'fr4':'air';document.querySelectorAll('#sm-how button').forEach(x=>x.classList.toggle('on',x===b));go()});
-$('sm-go').onclick=()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';go();$('ed-st').scrollIntoView({behavior:'smooth',block:'start'})};
+$('sm-go').onclick=()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';go();$('ed-st').scrollIntoView({block:'start'})};
 $('ed-f').addEventListener('change',()=>{const v=String(+$('ed-f').value),bb=BANDS[v];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]}else{$('ed-b1').value=(+v*0.998).toFixed(2);$('ed-b2').value=(+v*1.002).toFixed(2)}});
 
 
