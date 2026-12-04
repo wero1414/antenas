@@ -11,20 +11,65 @@
 #ed details{margin-top:10px}#ed summary{cursor:pointer;font-weight:600}
 </style>
 <header class="hero"><h1>Diseñador de antenas</h1>
-<p>Dices la frecuencia y cuánto espacio tienes. Te da la antena con medidas en milímetros, cómo conectarla al coaxial y si va a funcionar. Después la puedes modificar y ver qué cambia.</p>
+<p>Contesta tres preguntas y pulsa «Dame la antena». Te da el dibujo con medidas, qué comprar, cómo armarla y cómo ajustarla con el analizador.</p>
 <div class="tags"><span><a href="index.html" style="color:inherit">← Volver al curso</a></span><span>Cálculo por método de momentos, validado contra NEC2</span></div></header>
 <main><div class="lab sim" id="ed">
 
-<h4 class="step"><i>1</i>Qué necesitas</h4>
-<div class="row" id="ed-pre"><button type="button" data-f="315">315 MHz</button><button type="button" data-f="433.92" class="on">433.92 MHz</button><button type="button" data-f="868">868 MHz</button><button type="button" data-f="915">915 MHz</button><button type="button" data-f="2450">2.45 GHz</button></div>
-<div class="row" id="ed-pre2" style="display:none;margin-top:6px"><span class="exp" style="align-self:center">Segunda banda:</span><button type="button" data-f="315" class="on">315 MHz</button><button type="button" data-f="433.92">433.92 MHz</button><button type="button" data-f="868">868 MHz</button><button type="button" data-f="915">915 MHz</button><button type="button" data-f="2450">2.45 GHz</button></div>
+<h4 class="step"><i>1</i>¿Para qué frecuencia?</h4>
+<div class="row" id="ed-pre"><button type="button" data-f="315">315 MHz</button><button type="button" data-f="433.92" class="on">433.92 MHz</button><button type="button" data-f="868">868 MHz</button><button type="button" data-f="915">915 MHz</button><button type="button" data-f="2450">2.45 GHz</button><button type="button" data-f="dual">315 y 433.92 en una sola antena</button></div>
+<div class="grid" style="margin-top:8px"><label>Otra frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="30" max="6000"></label><label id="ed-f2l" style="display:none">Segunda frecuencia (MHz)<input id="ed-f2" type="number" value="315" step="any" min="30" max="6000"></label></div>
+<h4 class="step"><i>2</i>¿Cuánto espacio tienes?</h4>
+<div class="grid"><label>Espacio que tienes: ancho (cm)<input id="ed-bw" type="number" value="20" step="0.5" min="1" max="300"></label><label>Espacio que tienes: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label><label>¿Hay metal detrás (placa, caja metálica)?<select id="ed-r"><option value="0">No</option><option value="1">Sí</option></select></label><label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label></div>
+<h4 class="step"><i>3</i>¿Cómo la vas a hacer?</h4>
+<div class="row" id="sm-how"><button type="button" data-h="wire" class="on">Con alambre de cobre</button><button type="button" data-h="pcb">En una tarjeta (PCB de FR-4)</button></div>
+<div class="row" style="margin-top:14px"><button type="button" id="sm-go" class="on" style="font-size:18px;padding:12px 22px">Dame la antena</button></div>
+<h4 class="step"><i>4</i>Tu antena</h4>
+<p class="steps" id="ed-st"></p>
+<div class="verdict" id="ed-ver">Pulsa «Calcular antena».</div>
+<div class="verdict" id="dual-out" style="display:none"></div>
+<p class="exp">Medidas en mm. El círculo blanco es donde se conecta el coaxial.</p>
+<canvas id="ed-cv" style="height:260px;margin-top:6px;touch-action:none"></canvas>
+<p class="steps" id="ed-dim"></p>
+<h4 class="step"><i>5</i>Cómo hacerla</h4>
+<div class="verdict" id="bld">—</div>
+<h4 style="margin:14px 0 4px">Así queda la conexión, a escala (vista de arriba)</h4>
+<div class="conn" id="pcbv"></div>
+<p class="exp">Cobre en rojo, pads en naranja con su número, serigrafía en gris. Pad 1 = centro del coaxial, pad 2 = malla. Cada pieza lleva su valor al lado.</p>
+<h4 style="margin:14px 0 4px">Qué va entre el coaxial y la antena</h4>
+<div class="conn" id="ed-conn"></div>
+<p class="steps" id="o-m"></p>
+<div class="row"><button type="button" id="kc-fp">Descargar footprint de KiCad (.kicad_mod)</button></div>
+<p class="exp">El footprint trae: el cobre de la antena en F.Cu con su ancho real; en la conexión, dos pistas con los pads 0805 de la red y los pads para soldar el coaxial (1 = centro, 2 = malla); en serigrafía, el coaxial, las ferritas y los valores de cada pieza; en Dwgs.User, la zona que debe quedar sin cobre. Se abre con KiCad 7 u 8: en el editor de footprints, Archivo → Importar footprint, o cópialo a una carpeta .pretty de tu librería.</p>
+<h4 class="step"><i>6</i>Ajústala con el analizador (JD723C, NanoVNA)</h4>
+
+<div class="verdict" id="tu-cfg">Calcula una antena primero.</div>
+<p class="exp">Pon aquí lo que mides y te digo qué cortar, qué agregar o qué pieza cambiar.</p>
+<div class="grid">
+<label>Frecuencia donde está el mínimo medido (MHz)<input id="tu-f" type="number" step="any" placeholder="ej. 425.3"></label>
+<label>Pérdida de retorno en ese mínimo (dB, positivo)<input id="tu-rl" type="number" step="0.1" placeholder="ej. 18"></label>
+<label><span id="tu-rl1">Opcional: R medida en tu frecuencia (Ω), con la antena sin red</span><input id="tu-r" type="number" step="0.1"></label>
+<label><span id="tu-xl1">Opcional: X medida en tu frecuencia (Ω)</span><input id="tu-x" type="number" step="0.1"></label>
+<label id="tu-r2l" style="display:none">R medida en la banda alta (Ω)<input id="tu-r2" type="number" step="0.1"></label>
+<label id="tu-x2l" style="display:none">X medida en la banda alta (Ω)<input id="tu-x2" type="number" step="0.1"></label>
+</div>
+<div class="verdict" id="tu-out" style="margin-top:10px">—</div>
+<div class="row"><button type="button" id="tu-k">Guardar como calibración del material y recalcular</button></div>
+<details><summary>Trucos para mover la frecuencia sin rehacer la antena</summary><ul class="steps">
+<li><b>Bajar la frecuencia</b> (la antena está corta): solda un tramo de alambre en cada punta; o pon una gota grande de estaño en cada punta, que agrega un poco de capacidad (mueve poco, solo para ajustes finos); o dobla las puntas hacia la tierra o el metal (más acoplamiento, baja la f y también la R).</li>
+<li><b>Subir la frecuencia</b> (la antena está larga): corta la pista con cúter, 1 mm por punta a la vez, y mide después de cada corte; en un meandro puedes puentear con estaño una vuelta del zigzag, que la acorta de golpe.</li>
+<li><b>La frecuencia está bien pero el mínimo no baja</b>: no es el largo, es la impedancia. Mide R y X en tu frecuencia y cambia la red (paso 5); en una F invertida, mueve la toma: más lejos del corto sube la R.</li>
+<li>Todo esto es cualitativo: cuánto mueve una gota de estaño o un doblez depende de la geometría. Mide después de cada cambio.</li></ul></details>
+<details id="ed-adv" style="margin-top:22px"><summary style="font-size:18px">Avanzado: cambiar la forma o el material, ancho de banda, alcance, gráficas, dibujar a mano</summary>
+<h4 class="step" style="font-size:17px">Detalles del material y la banda</h4>
+
+
 <div class="grid" style="margin-top:8px">
-<label>Frecuencia (MHz)<input id="ed-f" type="number" value="433.92" step="any" min="30" max="6000"></label>
-<label>Espacio que tienes: ancho (cm)<input id="ed-bw" type="number" value="20" step="0.5" min="1" max="300"></label>
-<label>Espacio que tienes: alto (cm)<input id="ed-bh" type="number" value="10" step="0.5" min="1" max="300"></label>
-<label>¿Hay metal detrás de la antena?<select id="ed-r"><option value="0">No</option><option value="1">Sí</option></select></label>
-<label id="ed-hl" style="display:none">¿A cuántos mm de la antena?<input id="ed-h" type="number" value="50" step="1" min="2" max="1000"></label>
-<label id="ed-f2l" style="display:none">Segunda frecuencia (MHz)<input id="ed-f2" type="number" value="315" step="any" min="30" max="6000"></label>
+
+
+
+
+
+
 <label>Banda que debe cubrir: desde (MHz)<input id="ed-b1" type="number" value="433.05" step="any"></label>
 <label>hasta (MHz)<input id="ed-b2" type="number" value="434.79" step="any"></label>
 <label id="ed-b3l" style="display:none">Segunda banda: desde (MHz)<input id="ed-b3" type="number" value="314" step="any"></label>
@@ -39,19 +84,19 @@
 <details><summary>Notas sobre el material y el conductor</summary><p class="exp">Material: una pista sobre FR-4 resuena más abajo que el mismo cobre en el aire, porque parte del campo pasa por el material. Se modela como si la antena estuviera en un medio de permitividad efectiva εeff: Z(f) = Z<sub>aire</sub>(f·√εeff)/√εeff. Para pista de 2 mm sobre FR-4 de 1.6 mm, dos dipolos medidos dieron εeff = 1.51 y 1.67 (AN-SOF, 2023); por eso 1.6. Con otro ancho, grosor o material cambia: mide una antena y en el paso 6 pulsa «Guardar como calibración». No incluye la pérdida del FR-4 (tan δ ≈ 0.02), que baja la eficiencia.</p><p class="exp">2 mm sirve para alambre de cobre de calibre 12 o una pista de PCB de 2 mm. Una pista más angosta resuena casi igual pero tiene menos ancho de banda.</p></details>
 
 
-<h4 class="step"><i>2</i>Forma de la antena</h4>
+<h4 class="step" style="font-size:17px">Forma de la antena</h4>
 <p class="exp">Toca una forma. Se ajusta sola a tu frecuencia; luego puedes cambiar cualquier medida y se recalcula. Los cálculos corren en segundo plano: la página no se congela.</p>
 <div class="row" id="shp" style="gap:8px"></div>
 <div class="grid" id="shp-p" style="margin-top:10px"></div>
 <p class="steps" id="shp-fit" style="font-weight:600"></p>
 <div class="row"><button type="button" id="ed-sug" class="on">Ajustar a mi frecuencia</button></div>
-<h4 class="step" style="font-size:17px">A escala</h4>
-<p class="exp">Café = cobre. Los números son el largo de cada tramo en mm. El círculo blanco es donde se conecta el coaxial (se corta ahí el alambre y queda un hueco de 2 mm).</p>
-<canvas id="ed-cv" style="height:260px;margin-top:6px;touch-action:none"></canvas>
-<p class="steps" id="ed-dim"></p>
 
-<h4 class="step"><i>3</i>¿Va a funcionar?</h4>
-<div class="verdict" id="ed-ver">Pulsa «Calcular antena».</div>
+
+
+
+
+<h4 class="step" style="font-size:17px">¿Va a funcionar?</h4>
+
 <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
 <div><span>Frecuencia donde mejor trabaja</span><strong id="o-fr">—</strong></div>
 <div><span>Cuánto rebota en tu frecuencia (S11)</span><strong id="o-s">—</strong></div>
@@ -61,51 +106,34 @@
 <div><span>Eficiencia de radiación (cobre)</span><strong id="o-eff">—</strong></div>
 <div><span>Ganancia real con la red y el rebote</span><strong id="o-gr">—</strong></div>
 <div><span>Recorte: 1 mm menos en cada punta sube</span><strong id="o-trim">—</strong></div></div>
-<div class="verdict" id="dual-out" style="display:none"></div>
+
 <p class="exp">S11: −10 dB = rebota el 10 % de la potencia; −20 dB = el 1 %. Menor (más negativo) es mejor. Ganancia en dBi: 2.15 es la de un dipolo solo; más de eso significa que concentra la potencia hacia un lado.</p>
 
-<h4 class="step"><i>4</i>Ancho de banda</h4>
+<h4 class="step" style="font-size:17px">Ancho de banda</h4>
 <div class="grid"><label>Qué cuenta como "funciona"<select id="ed-thr"><option value="-10">S11 menor que −10 dB (ROE 1.9): equipos chicos</option><option value="-14">S11 menor que −14 dB (ROE 1.5): más exigente</option><option value="-6">S11 menor que −6 dB (ROE 3): mínimo usable</option></select></label></div>
 <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>Antena sola</span><strong id="bw-a">—</strong></div><div><span>Con la red del paso 5</span><strong id="bw-m">—</strong></div><div><span>Tu banda necesita</span><strong id="bw-n">—</strong></div><div><span>Q de la antena (f ÷ ancho)</span><strong id="bw-q">—</strong></div></div>
 <p class="steps" id="bw-t"></p>
-<h4 class="step"><i>5</i>Cómo construirla y conectarla</h4>
-<div class="verdict" id="bld">—</div>
-<div class="row"><button type="button" id="kc-fp">Descargar footprint de KiCad (.kicad_mod)</button></div>
-<p class="exp">El footprint trae: el cobre de la antena en F.Cu con su ancho real; en la conexión, dos pistas con los pads 0805 de la red y los pads para soldar el coaxial (1 = centro, 2 = malla); en serigrafía, el coaxial, las ferritas y los valores de cada pieza; en Dwgs.User, la zona que debe quedar sin cobre. Se abre con KiCad 7 u 8: en el editor de footprints, Archivo → Importar footprint, o cópialo a una carpeta .pretty de tu librería.</p>
-<h4 style="margin:14px 0 4px">Si lleva red de adaptación</h4>
-<div class="conn" id="ed-conn"></div>
-<p class="steps" id="o-m"></p>
+
+
+
+
+<h4 style="margin:14px 0 4px">La red, con números</h4>
+
+
 <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div><span>S11 en tu frecuencia con la red</span><strong id="o-ms">—</strong></div><div><span>Rango que cubre con la red</span><strong id="o-mbw">—</strong></div><div><span>Potencia que se pierde en la red</span><strong id="o-ml">—</strong></div><div><span>¿Cubre tu banda?</span><strong id="o-band">—</strong></div></div>
 <p class="exp">Con valores comerciales (serie E24) y pérdidas típicas: bobinas Q = 40, capacitores Q = 200 [valores típicos, sin verificar; revisa la hoja de datos de las piezas que uses].</p>
 
-<h4 class="step"><i>6</i>Ajuste fino con el analizador (JDSU, NanoVNA)</h4>
-<div class="verdict" id="tu-cfg">Calcula una antena primero.</div>
-<p class="exp">Pon aquí lo que mides y te digo qué cortar, qué agregar o qué pieza cambiar.</p>
-<div class="grid">
-<label>Frecuencia donde está el mínimo medido (MHz)<input id="tu-f" type="number" step="any" placeholder="ej. 425.3"></label>
-<label>Pérdida de retorno en ese mínimo (dB, positivo)<input id="tu-rl" type="number" step="0.1" placeholder="ej. 18"></label>
-<label><span id="tu-rl1">Opcional: R medida en tu frecuencia (Ω), con la antena sin red</span><input id="tu-r" type="number" step="0.1"></label>
-<label><span id="tu-xl1">Opcional: X medida en tu frecuencia (Ω)</span><input id="tu-x" type="number" step="0.1"></label>
-<label id="tu-r2l" style="display:none">R medida en la banda alta (Ω)<input id="tu-r2" type="number" step="0.1"></label>
-<label id="tu-x2l" style="display:none">X medida en la banda alta (Ω)<input id="tu-x2" type="number" step="0.1"></label>
-</div>
-<div class="verdict" id="tu-out" style="margin-top:10px">—</div>
-<div class="row"><button type="button" id="tu-k">Guardar como calibración del material (εeff) y recalcular</button></div>
-<details><summary>Trucos para mover la frecuencia sin rehacer la antena</summary><ul class="steps">
-<li><b>Bajar la frecuencia</b> (la antena está corta): suelda un tramo de alambre en cada punta; o pon una gota grande de estaño en cada punta, que agrega un poco de capacidad (mueve poco, solo para ajustes finos); o dobla las puntas hacia la tierra o el metal (más acoplamiento, baja la f y también la R).</li>
-<li><b>Subir la frecuencia</b> (la antena está larga): corta la pista con cúter, 1 mm por punta a la vez, y mide después de cada corte; en un meandro puedes puentear con estaño una vuelta del zigzag, que la acorta de golpe.</li>
-<li><b>La frecuencia está bien pero el mínimo no baja</b>: no es el largo, es la impedancia. Mide R y X en tu frecuencia y cambia la red (paso 5); en una F invertida, mueve la toma: más lejos del corto sube la R.</li>
-<li>Todo esto es cualitativo: cuánto mueve una gota de estaño o un doblez depende de la geometría. Mide después de cada cambio.</li></ul></details>
 
-<h4 class="step"><i>7</i>¿Hasta dónde llega?</h4>
+
+<h4 class="step" style="font-size:17px">¿Hasta dónde llega?</h4>
 <div class="grid"><label>Potencia del transmisor (dBm)<input id="lb-tx" type="number" value="10" step="1"></label><label>Sensibilidad del receptor (dBm, de su hoja de datos)<input id="lb-rx" type="number" value="-110" step="1"></label><label>Ganancia de la antena del otro lado (dBi)<input id="lb-g" type="number" value="2" step="0.5"></label><label>Margen para paredes, cuerpos y desvanecimiento (dB)<input id="lb-m" type="number" value="20" step="1"></label></div>
 <div class="out"><div><span>Alcance en espacio libre, con margen</span><strong id="lb-d">—</strong></div><div><span>Sin margen (línea de vista perfecta)</span><strong id="lb-d0">—</strong></div></div>
 <p class="exp">Friis (capítulo 14) con la ganancia real de esta antena en su mejor dirección. En la práctica, el suelo, paredes y la zona de Fresnel recortan mucho; el margen es para eso.</p>
 
-<h4 class="step"><i>8</i>Modifícala y mira qué pasa</h4>
-<div class="row" id="ed-mode"><button type="button" data-m="move" class="on">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover conexión</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
+<h4 class="step" style="font-size:17px">Modifícala y mira qué pasa</h4>
+<div class="row" id="ed-mode"><button type="button" data-m="move">Mover puntos</button><button type="button" data-m="free">Dibujar a mano</button><button type="button" data-m="line">Líneas rectas</button><button type="button" data-m="feed">Mover conexión</button><button type="button" data-m="erase">Borrar trazo</button><button type="button" id="ed-done">Terminar línea</button><button type="button" id="ed-undo">Deshacer</button><button type="button" id="ed-clear">Limpiar</button></div>
 <p class="steps" id="ed-hint"></p>
-<p class="steps" id="ed-st"></p>
+
 
 <details open><summary>Gráficas: S11, carta de Smith y patrón</summary>
 <canvas id="ed-s11" style="height:200px;margin-top:8px"></canvas>
@@ -117,4 +145,5 @@
 
 <div class="row"><button type="button" id="ed-s1p">Descargar barrido .s1p (Touchstone)</button></div>
 <details><summary>Qué tan exacto es</summary><p class="steps">Cada trazo se calcula como alambre delgado en el aire (radio = ancho ÷ 4). El metal de atrás se supone infinito; uno más chico que la antena refleja peor (capítulo 11). El material se modela con εeff (paso 1); calíbrala con una medición. Las pérdidas del cobre se calculan con la profundidad de piel (cobre, σ = 5.8×10⁷ S/m). Une trazos que se tocan (uniones en T) y modela el plano de tierra de la tarjeta como una rejilla de alambres. Comparado con NEC2 en una F invertida de 2.4 GHz sobre tierra de 40 × 25 mm: la resonancia sale ~2 % más abajo y la R hasta ~25 % distinta; en una unión en T simple coincide a pocos ohms. Comparado con NEC2: dipolo de 325.7 mm, 68.4 − j12 Ω contra 69.8 − j7.5 Ω; sobre placa a 50 mm, 10.9 contra 11.2 Ω y 8.90 contra 8.9 dBi. El error en la frecuencia de resonancia es de alrededor de 1 %.</p></details>
+</details>
 </div></main>

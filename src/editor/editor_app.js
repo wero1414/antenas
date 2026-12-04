@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);const fmt=(v,d=1)=>Number.isFinite(v)?v.
 const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
 const cv=$('ed-cv'),c=cv.getContext('2d');let W=0,H=0;
 const fit=(el,ctx)=>{const r=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=r.width*d;el.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return[r.width,r.height]};
-let wires=[],feed=null,mode='move',cur=null,res=null,hist=[],note='';
+let wires=[],feed=null,mode='view',cur=null,res=null,hist=[],note='';
 const BW=()=>+$('ed-bw').value/100,BH=()=>+$('ed-bh').value/100,TW=()=>+$('ed-w').value/1000,F0=()=>+$('ed-f').value*1e6;
 const H_=()=>$('ed-r').value==='1'?+$('ed-h').value/1000:null;
 const lam=()=>299792458/F0();
@@ -16,7 +16,7 @@ const sc=()=>Math.min((W-24)/VIEW.w,(H-24)/VIEW.h);
 const toM=(x,y)=>{const s=sc();return[VIEW.cx+(x-W/2)/s,VIEW.cy-(y-H/2)/s]},toP=p=>{const s=sc();return[W/2+(p[0]-VIEW.cx)*s,H/2-(p[1]-VIEW.cy)*s]};
 const clampB=p=>[Math.max(-BW()/2,Math.min(BW()/2,Math.round(p[0]*2000)/2000)),Math.max(-BH()/2,Math.min(BH()/2,Math.round(p[1]*2000)/2000))];
 let handEdited=false;const save=()=>{handEdited=true;note='Diseño modificado a mano.';hist.push(JSON.stringify({wires,feed}));if(hist.length>60)hist.shift()};
-const HINT={move:'Arrastra un punto para cambiar la forma. La simulación se actualiza sola.',free:'Arrastra para dibujar un trazo nuevo.',line:'Toca para poner vértices y luego «Terminar línea».',feed:'Toca un trazo para mover ahí el generador.',erase:'Toca un trazo para borrarlo.'};
+const HINT={view:'Abre «Avanzado» y elige una herramienta para cambiar la forma a mano.',move:'Arrastra un punto para cambiar la forma. La simulación se actualiza sola.',free:'Arrastra para dibujar un trazo nuevo.',line:'Toca para poner vértices y luego «Terminar línea».',feed:'Toca un trazo para mover ahí el generador.',erase:'Toca un trazo para borrarlo.'};
 function hint(){$('ed-hint').textContent=HINT[mode]+` λ = ${fmt(lam()*100,1)} cm; λ/2 = ${fmt(lam()*50,1)} cm. `+' La rejilla es de 1 cm, o de 1 mm cuando la vista se acerca a la antena.'}
 
 /* ---------- drawing ---------- */
@@ -30,7 +30,7 @@ function draw(){[W,H]=[cv.clientWidth,cv.clientHeight];if(!drag&&!drawing)setVie
  wires.forEach((w,wi)=>{const cu=null;
   if(res&&res.cur){}
   else{c.strokeStyle='#c98a3a';c.lineWidth=wpx;c.beginPath();w.pts.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}
-  if(mode==='move'){const nv=wires.reduce((a,w)=>a+w.pts.length,0),rr=nv>16?3:5;w.pts.forEach(p=>{const q=toP(p);c.fillStyle='#fff';c.strokeStyle=blu;c.lineWidth=1.5;c.beginPath();c.arc(q[0],q[1],rr,0,7);c.fill();c.stroke()})}});
+  if(mode==='move'||mode==='view'&&false){const nv=wires.reduce((a,w)=>a+w.pts.length,0),rr=nv>16?3:5;w.pts.forEach(p=>{const q=toP(p);c.fillStyle='#fff';c.strokeStyle=blu;c.lineWidth=1.5;c.beginPath();c.arc(q[0],q[1],rr,0,7);c.fill();c.stroke()})}});
  c.fillStyle=ink;c.font='bold 11px Red Hat Text,sans-serif';c.textAlign='center';const LB=[];wires.forEach(w=>{for(let i=0;i<w.pts.length-1;i++){const a=w.pts[i],b=w.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L*s<26)continue;const pa=toP(a),pb=toP(b),mx=(pa[0]+pb[0])/2,my=(pa[1]+pb[1])/2,hz=Math.abs(pb[0]-pa[0])>Math.abs(pb[1]-pa[1]);const t=fmt(L*1000,0);const tx=mx+(hz?(Math.hypot(mx-(feed?toP(feed.p)[0]:-1e9),my-(feed?toP(feed.p)[1]:-1e9))<40?40:0):(mx>W/2?-18:18)),ty=my+(hz?16:4);const tw=c.measureText(t).width+6;if(LB.some(r=>Math.abs(r[0]-tx)<(r[2]+tw)/2&&Math.abs(r[1]-ty)<14))continue;LB.push([tx,ty,tw]);c.fillStyle='rgba(0,0,0,0.55)';c.fillRect(tx-tw/2,ty-10,tw,13);c.fillStyle='#fff';c.fillText(t,tx,ty)}});c.textAlign='left';
  if(cur&&cur.length){c.strokeStyle=blu;c.lineWidth=wpx;c.beginPath();cur.forEach((p,i)=>{const q=toP(p);i?c.lineTo(...q):c.moveTo(...q)});c.stroke()}
  if(feed){const q=toP(feed.p);c.fillStyle='#fff';c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],9,0,7);c.fill();c.stroke();c.fillStyle='#121826';c.font='bold 13px Red Hat Text,sans-serif';c.textAlign='center';c.fillText('~',q[0],q[1]+4);c.textAlign='left'}
@@ -67,7 +67,7 @@ function wkPost(msg,cb){const id=++WK.id;WK.cb[id]=cb;wk().postMessage({...msg,i
 const ICON={dip:'M10 20H90',dipdob:'M10 34V12H90V34',dipmea:'M10 20H22V10H30V30H38V10H46V30H54V10H62V30H70V10H78V20H90',fold:'M10 14H90V26H10Z',loop:'M30 4H70V36H30Z',ifa:'M14 34V14H86M26 34V14',mifa:'M14 34V12H38V30H46V12H54V30H62V12H70V30H78V12H86M24 34V12',mono:'M50 34V6',yagi:'M14 8H86M18 20H82M10 32H90',dual:'M8 22H92M8 10V34M92 10V34M46 22L44 8H20M54 22L56 8H80'};
 function gallery(){const g=$('shp');g.innerHTML=Object.entries(GEO.SHAPES).map(([k,S])=>`<button type="button" data-k="${k}" class="${k===SHP?'on':''}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;min-height:84px;width:132px"><svg viewBox="0 0 100 40" width="96" height="38"><path d="${ICON[k]}" fill="none" stroke="#c98a3a" stroke-width="4" stroke-linejoin="round"/>${GEO.SHAPES[k].gnd?'<rect x="4" y="34" width="92" height="6" fill="#7a6a4a"/>':''}</svg><span style="font-size:13px;line-height:1.2;text-align:center">${S.name}</span></button>`).join('');
  g.querySelectorAll('button').forEach(b=>b.onclick=()=>{SHP=b.dataset.k;VALS={};gallery();dualUI();params();fromParams();autoTune()})}
-function dualUI(){const on=DUAL();$('tu-rl1').textContent=on?'R medida en la banda baja (Ω), con el balun y sin red':'Opcional: R medida en tu frecuencia (Ω), con la antena sin red';$('tu-xl1').textContent=on?'X medida en la banda baja (Ω)':'Opcional: X medida en tu frecuencia (Ω)';['ed-f2l','ed-b3l','ed-b4l','ed-pre2','tu-r2l','tu-x2l'].forEach(i=>$(i).style.display=on?'':'none')}
+function dualUI(){const on=DUAL();$('tu-rl1').textContent=on?'R medida en la banda baja (Ω), con el balun y sin red':'Opcional: R medida en tu frecuencia (Ω), con la antena sin red';$('tu-xl1').textContent=on?'X medida en la banda baja (Ω)':'Opcional: X medida en tu frecuencia (Ω)';['ed-f2l','ed-b3l','ed-b4l','ed-pre2','tu-r2l','tu-x2l'].forEach(i=>{const e=$(i);if(e)e.style.display=on?'':'none'})}
 function params(){const S=GEO.SHAPES[SHP],pp=S.params(P());pp.forEach(q=>{if(VALS[q.k]==null)VALS[q.k]=q.def});
  $('shp-p').innerHTML=pp.map(q=>`<label>${q.label} <b id="pv-${q.k}"></b><input type="number" id="pn-${q.k}" step="0.1" value="${(VALS[q.k]*1000).toFixed(1)}"> mm</label>`).join('');
  pp.forEach(q=>{const n=$('pn-'+q.k);n.addEventListener('input',()=>{const v=+n.value/1000;if(v>0){if(tuning){wkCancel();tuning=false;$('ed-sug').textContent='Ajustar a mi frecuencia'}VALS[q.k]=v;note='Medida cambiada a mano.';fromParams()}})})}
@@ -138,7 +138,7 @@ function conn(elems){const comp=(x,y,c,vert)=>c.k==='L'?(vert?`<path d="M${x} ${
 const BANDS={'315':[314,316],'433.92':[433.05,434.79],'868':[863,870],'915':[902,928],'2450':[2400,2483.5]};
 
 
-document.querySelectorAll('#ed-pre2 button').forEach(b=>b.onclick=()=>{$('ed-f2').value=b.dataset.f;const bb=BANDS[b.dataset.f];if(bb){$('ed-b3').value=bb[0];$('ed-b4').value=bb[1]};document.querySelectorAll('#ed-pre2 button').forEach(x=>x.classList.toggle('on',x===b));VALS={};params();fromParams();autoTune()});
+[].forEach(b=>b.onclick=()=>{$('ed-f2').value=b.dataset.f;const bb=BANDS[b.dataset.f];if(bb){$('ed-b3').value=bb[0];$('ed-b4').value=bb[1]};document.querySelectorAll('#ed-pre2 button').forEach(x=>x.classList.toggle('on',x===b));VALS={};params();fromParams();autoTune()});
 /* ---------- construcción y footprint de KiCad ---------- */
 const AWG=d=>Math.round(36-39*Math.log(d/0.127)/Math.log(92));
 function segLens(w){const r=[];for(let i=1;i<w.pts.length;i++)r.push(Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1])*1000);return r}
@@ -174,8 +174,16 @@ function kicadCopper(){ // origen en la toma, mm, y hacia abajo (KiCad). L: cobr
   const cs=1.0,r=1.3,tc0=tx+6.5,fi=ferInfo(F0()),nb=Math.max(1,fi.n||0);
   S.push([X(cs-r,tc0),X(cs-r,tc0+8+20*nb+10)],[X(cs+r,tc0),X(cs+r,tc0+8+20*nb+10)]);
   for(let k2=0;k2<nb;k2++){const ta=tc0+2+k2*19.5,tb=ta+19;S.push([X(cs-4.5,ta),X(cs+4.5,ta)],[X(cs+4.5,ta),X(cs+4.5,tb)],[X(cs+4.5,tb),X(cs-4.5,tb)],[X(cs-4.5,tb),X(cs-4.5,ta)])}
-  T.push({t:'1 = centro del coaxial',at:X(c+5.5,tx+1),just:'left'},{t:'2 = malla',at:X(c+5.5,tx+3),just:'left'},{t:fi.n?`${fi.n} x ferrita 2661302502 pegadas a los pads`:'balun (ver paso 5)',at:X(cs+5.5,tc0+6),just:'left'},{t:'coaxial RG-316 / RG-174',at:X(cs+5.5,tc0+8+20*nb+6),just:'left'})}
+  T.push({t:'1 = centro del coaxial',at:X(c+5.5,tx+1),just:'left'},{t:'2 = malla',at:X(c+5.5,tx+3),just:'left'},{t:fi.n?`${fi.n} x ferrita 2661302502`:'balun (ver paso 5)',at:X(cs+5.5,tc0+6),just:'left'},{t:'coaxial RG-316 / RG-174',at:X(cs+5.5,tc0+8+20*nb+6),just:'left'})}
  const ant=L.filter(l=>l[3]),xs=ant.flatMap(l=>[l[0][0],l[1][0]]),ys=ant.flatMap(l=>[l[0][1],l[1][1]]);return{L,P,S,T,tw,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],g}}
+function feedView(){const el=$('pcbv');if(!el)return;const k=kicadCopper();if(!k||k.g){el.innerHTML='<p class="exp" style="padding:8px">Esta forma va sobre el plano de tierra: la conexión es el pad 1 al borde de la tierra (ver el footprint).</p>';return}
+ const xs=k.P.map(p=>p.at[0]),ys=k.P.map(p=>p.at[1]),down=Math.max(...ys)>0;let x0=Math.min(...xs)-14,x1=Math.max(...xs)+20,y0=down?-6:Math.min(...ys)-14,y1=down?Math.max(...ys)+14:6;
+ const W=x1-x0,H=y1-y0,sc=Math.min(520/W,560/H),X=x=>(x-x0)*sc,Y=y=>(y-y0)*sc;let g=`<svg viewBox="0 0 ${W*sc} ${H*sc}" style="background:#0b1a12;overflow:hidden">`;
+ for(const [a,b2,w] of k.L)g+=`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b2[0])}" y2="${Y(b2[1])}" stroke="#c83434" stroke-width="${w*sc}" stroke-linecap="round"/>`;
+ for(const [a,b2] of k.S)g+=`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b2[0])}" y2="${Y(b2[1])}" stroke="#bbb" stroke-width="1.2"/>`;
+ for(const p of k.P)g+=`<g transform="translate(${X(p.at[0])} ${Y(p.at[1])}) rotate(${-(p.ang||0)})"><rect x="${-p.w*sc/2}" y="${-p.h*sc/2}" width="${p.w*sc}" height="${p.h*sc}" fill="#e0a030"/><text x="0" y="0" text-anchor="middle" font-size="${Math.min(p.w,p.h)*sc*0.8}" font-family="Red Hat Text,sans-serif" fill="#121826" font-weight="700" dominant-baseline="central">${p.n}</text></g>`;
+ for(const t of k.T)g+=`<text x="${X(t.at[0])}" y="${Y(t.at[1])}" dominant-baseline="central" text-anchor="${t.just==='right'?'end':'start'}" font-size="${1.5*sc}" font-family="Red Hat Text,sans-serif" fill="#eee">${t.t}</text>`;
+ const yb=down?y1-2:y0+5;g+=`<line x1="${X(x0+2)}" y1="${Y(yb)}" x2="${X(x0+12)}" y2="${Y(yb)}" stroke="#fff" stroke-width="2"/><text x="${X(x0+7)}" y="${Y(yb)-5}" text-anchor="middle" font-size="${1.5*sc}" fill="#fff" font-family="Red Hat Text,sans-serif">10 mm</text></svg>`;el.innerHTML=g}
 function kicadMod(){const k=kicadCopper();if(!k)return null;const f=F0()/1e6,t=SHP,nm=(DUAL()?`ANT_DIPOLO_2BANDAS_${String(Math.round(Math.min(f,F2()/1e6)*100)/100).replace('.','p')}_${String(Math.round(Math.max(f,F2()/1e6)*100)/100).replace('.','p')}MHz`:null)||`ANT_${({dip:'DIPOLO',dipdob:'DIPOLO_DOBLADO',dipmea:'DIPOLO_MEANDRO',fold:'DIPOLO_PLEGADO',loop:'LAZO',yagi:'YAGI',ifa:'IFA',mifa:'MIFA',mono:'MONOPOLO'})[t]||'ANTENA'}_${String(Math.round(f*100)/100).replace('.','p')}MHz`;
  const n=v=>(Math.round(v*1e4)/1e4).toFixed(4),cl=Math.max(2,0.05*299792458/F0()*1000),fx=a=>{a=((a%360)+360)%360;return a>90&&a<=270?a-180:a};
  let o=`(footprint "${nm}" (version 20221018) (generator antenas)\n  (layer "F.Cu")\n  (descr "Antena ${fmt(f,2)} MHz, pista ${n(k.tw)} mm, εeff ${fmt(EPS(),2)}. Pad 1 = centro del coaxial, pad 2 = malla. Generado en wero1414.github.io/antenas")\n  (attr smd exclude_from_pos_files exclude_from_bom)\n`;
@@ -238,7 +246,7 @@ function show(ms,N){const {sw,z,D,h,f0,er}=res,b1=+$('ed-b1').value*1e6,b2=+$('e
  dualPanel(D,er);
  $('o-band').textContent=!inb.length?'—':ok?`sí (peor: ${fmt(worst,1)} dB)`:`no (peor: ${fmt(worst,1)} dB)`;
  const arms=dims(),Lf=DUAL()&&VALS.L2&&F0()>F2()?VALS.L2*1000:arms[feed?feed.wi:0]*1000,ftr=(fr||f0);$('o-trim').textContent=`≈ ${fmt(ftr/1e6*2/Lf,2)} MHz`;
- res.fr=fr;res.Lf=Lf;tuneCfg();tune();buildText();bwPanel();$('o-m').textContent=lmatchText(elems,z);conn(elems);verdict(z,f0,gm,dir,er,m0.eta,ok,r1);link();
+ res.fr=fr;res.Lf=Lf;tuneCfg();tune();buildText();feedView();bwPanel();$('o-m').textContent=lmatchText(elems,z);conn(elems);verdict(z,f0,gm,dir,er,m0.eta,ok,r1);link();
  $('ed-st').textContent=(note?note+' ':'')+`(${N} segmentos, ${F_len()} frecuencias, ${fmt(ms/1000,1)} s)`;
  draw();plotS11();plotSmith();plotPat()}
 const F_len=()=>res?res.sw.length:0;
@@ -265,7 +273,7 @@ $('ed-s1p').onclick=()=>{if(!res)return;const L=['! Diseñador de antenas — we
 /* ---------- pointer ---------- */
 let drag=null,drawing=false,lastQ=0;
 const pos=e=>{const r=cv.getBoundingClientRect();return clampB(toM(e.clientX-r.left,e.clientY-r.top))};
-cv.addEventListener('pointerdown',e=>{const p=pos(e),tol=16/sc();
+cv.addEventListener('pointerdown',e=>{if(mode==='view')return;const p=pos(e),tol=16/sc();
  if(mode==='move'){const v=nearestVtx(p);if(v&&v.d<tol){save();drag=v;cv.setPointerCapture(e.pointerId)}}
  else if(mode==='free'){drawing=true;cur=[p];cv.setPointerCapture(e.pointerId)}
  else if(mode==='line'){cur=cur||[];cur.push(p)}
@@ -284,11 +292,16 @@ cv.addEventListener('pointerup',()=>{if(drag){drag=null;schedule(50)}if(drawing)
 $('ed-done').onclick=endStroke;
 $('ed-undo').onclick=()=>{const h=hist.pop();if(h){const o=JSON.parse(h);wires=o.wires;feed=o.feed;res=null;draw();schedule()}};
 $('ed-clear').onclick=()=>{save();wires=[];feed=null;res=null;draw();$('ed-st').textContent='Elige una forma arriba o dibuja un trazo.'};
-document.querySelectorAll('#ed-mode [data-m]').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;document.querySelectorAll('#ed-mode [data-m]').forEach(x=>x.classList.toggle('on',x===b));hint();draw()});
+document.querySelectorAll('#ed-mode [data-m]').forEach(b=>b.onclick=()=>{endStroke();mode=b.dataset.m;cv.style.touchAction='none';document.querySelectorAll('#ed-mode [data-m]').forEach(x=>x.classList.toggle('on',x===b));hint();draw()});
 $('ed-sug').onclick=autoTune;
 ['ed-bw','ed-bh'].forEach(i=>$(i).addEventListener('change',()=>{wires.forEach(w=>w.pts=w.pts.map(clampB));if(feed)feed.p=clampB(feed.p);resize();schedule()}));
 ['ed-f','ed-f2','ed-b3','ed-b4','ed-w','ed-h','ed-r','ed-cu','ed-mat','ed-eps','ed-b1','ed-b2','ed-g','ed-gh'].forEach(i=>$(i).addEventListener('change',()=>{if(!handEdited)fromParams();$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';$('ed-epsl').style.display=$('ed-mat').value==='custom'?'':'none';hint();res=null;draw();schedule()}));
-document.querySelectorAll('#ed-pre button').forEach(b=>b.onclick=()=>{$('ed-f').value=b.dataset.f;const bb=BANDS[b.dataset.f];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]};document.querySelectorAll('#ed-pre button').forEach(x=>x.classList.toggle('on',x===b));hint();VALS={};params();fromParams();autoTune()});
+function pickShape(){const le=299792458/F0()/Math.sqrt(EPS()),m=Math.max(0.001,TW()),w=BW()-2*m,h=BH()-2*m;if(w>=0.5*le)return'dip';if(w+2*h>=0.56*le)return'dipdob';return'dipmea'}
+function go(){if(!DUAL())SHP=pickShape();VALS={};handEdited=false;gallery();dualUI();params();fromParams();autoTune()}
+document.querySelectorAll('#ed-pre button').forEach(b=>b.onclick=()=>{const d=b.dataset.f;if(d==='dual'){$('ed-f').value='433.92';$('ed-f2').value='315';$('ed-b1').value=433.05;$('ed-b2').value=434.79;$('ed-b3').value=314;$('ed-b4').value=316;SHP='dual'}else{$('ed-f').value=d;const bb=BANDS[d];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]}if(DUAL())SHP='dip'}document.querySelectorAll('#ed-pre button').forEach(x=>x.classList.toggle('on',x===b));hint();go()});
+document.querySelectorAll('#sm-how button').forEach(b=>b.onclick=()=>{const pcb=b.dataset.h==='pcb';$('ed-cu').value=pcb?'35':'wire';$('ed-mat').value=pcb?'fr4':'air';$('ed-w').value=pcb?'3':'2';document.querySelectorAll('#sm-how button').forEach(x=>x.classList.toggle('on',x===b));go()});
+$('sm-go').onclick=()=>{$('ed-hl').style.display=$('ed-r').value==='1'?'':'none';go();$('ed-st').scrollIntoView({behavior:'smooth',block:'start'})};
+$('ed-f').addEventListener('change',()=>{const v=String(+$('ed-f').value),bb=BANDS[v];if(bb){$('ed-b1').value=bb[0];$('ed-b2').value=bb[1]}else{$('ed-b1').value=(+v*0.998).toFixed(2);$('ed-b2').value=(+v*1.002).toFixed(2)}});
 
 
 function tuneCfg(){if(!res)return;const f0=res.f0/1e6,b1=+$('ed-b1').value,b2=+$('ed-b2').value,r=res.msw?null:null;
@@ -298,7 +311,7 @@ function tune(){if(!res)return;const f0=res.f0/1e6,fm=+$('tu-f').value,rl=+$('tu
  if(fm>0){const L=res.Lf,dL=L*(fm/f0-1),tip=Math.abs(dL)/2,frs=res.fr?res.fr/1e6:f0;
   if(Math.abs(fm-f0)/f0<0.003)h+=`<b>La frecuencia ya está bien</b> (a ${fmt(Math.abs(fm-f0),2)} MHz de la tuya).`;
   else if(fm<f0)h+=`<b>Está larga: corta ≈ ${fmt(tip,1)} mm en cada punta.</b> El mínimo está ${fmt(f0-fm,2)} MHz abajo de tu frecuencia. Empieza cortando la mitad (≈ ${fmt(tip/2,1)} mm por punta), mide y repite: es más fácil quitar que volver a poner.`;
-  else h+=`<b>Está corta: agrega ≈ ${fmt(tip,1)} mm en cada punta.</b> El mínimo está ${fmt(fm-f0,2)} MHz arriba de tu frecuencia. Suelda alambre en las puntas o usa los trucos de abajo.`;
+  else h+=`<b>Está corta: agrega ≈ ${fmt(tip,1)} mm en cada punta.</b> El mínimo está ${fmt(fm-f0,2)} MHz arriba de tu frecuencia. Solda alambre en las puntas o usa los trucos de abajo.`;
   h+=` (Cálculo: el largo cambia en proporción a la frecuencia, como en un dipolo; en un meandro el cobre necesario es mayor, así que ajusta por pasos.) Con tu medición, la εeff de tu material sería ${fmt(EPS()*(frs/fm)**2,3)} (ahorita uso ${fmt(EPS(),2)}).`;
   if(rl>0&&rl<10)h+=` El mínimo solo baja ${fmt(rl,1)} dB: aunque la frecuencia quede bien, falta adaptar. Mide R y X y ponlas arriba.`}
  const R2=$('tu-r2').value,X2=$('tu-x2').value;
@@ -343,5 +356,5 @@ function plotPat(){const [w,hh]=fit(pc,q2);q2.clearRect(0,0,w,hh);if(!res)return
  q2.textAlign='right';q2.fillText('frente',cx-4,12);q2.fillText('atrás',cx-4,hh-4);q2.textAlign='left';
  [[0,col('--acc')],[Math.PI/2,col('--blu')]].forEach(([ph,cl])=>{q2.strokeStyle=cl;q2.lineWidth=2.5;q2.beginPath();for(let i=0;i<=144;i++){const psi=i*2*Math.PI/144;let th=psi,p=ph;if(psi>Math.PI){th=2*Math.PI-psi;p=ph+Math.PI}const g=D(Math.min(th,Math.PI-1e-6),p),rr=r(g),X=cx+rr*Math.sin(psi),Y=cy-rr*Math.cos(psi);i?q2.lineTo(X,Y):q2.moveTo(X,Y)}q2.stroke()});q2.lineWidth=1}
 new ResizeObserver(()=>{plotS11();plotSmith();plotPat()}).observe(pc);
-hint();gallery();dualUI();params();resize();fromParams();setTimeout(autoTune,50);
+hint();cv.style.touchAction='pan-y';gallery();dualUI();params();resize();fromParams();setTimeout(autoTune,50);
 }
