@@ -108,7 +108,7 @@ canvas{max-width:100%}
 <p><strong>Frecuencia y periodo.</strong></p>
 <ul><li><p>La <strong>frecuencia</strong> (f) es cuántas veces por segundo se repite el ciclo. Se mide en hertz (Hz). 433.92 MHz son 433 920 000 ciclos por segundo.</p></li><li><p>El <strong>periodo</strong> (T) es lo que dura un ciclo: T = 1 ÷ f.</p></li><li><p>Calculado: a 433.92 MHz, T = 1 ÷ 433 920 000 = 2.3 nanosegundos.</p></li></ul>
 <p><strong>Fase.</strong> Dos señales de la misma frecuencia pueden ir desfasadas: una llega a su pico antes que la otra. El desfase se mide en grados; un ciclo completo son 360°.</p>
-<ul><li><p>0°: suben y bajan juntas; si se suman, se refuerzan.</p></li><li><p>180°: una sube cuando la otra baja; si se suman, se cancelan.</p></li><li><p>90°: una está en su pico cuando la otra pasa por cero. Este caso es el de bobinas y capacitores (capítulo 2).</p></li></ul>
+<ul><li><p>0°: suben y bajan juntas; si se suman, se refuerzan.</p></li><li><p>180°: una sube cuando la otra baja; si se suman y tienen la misma amplitud, se cancelan.</p></li><li><p>90°: una está en su pico cuando la otra pasa por cero. Este caso es el de bobinas y capacitores (capítulo 2).</p></li></ul>
 <p><strong>Potencia en una resistencia.</strong> Una resistencia R con un voltaje V y una corriente I consume:</p>
 <div class="eq"><span class="katex"><div class="mx"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mi>V</mi><mo>⋅</mo><mi>I</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi><mo>=</mo><mfrac><msup><mi>V</mi><mn>2</mn></msup><mi>R</mi></mfrac></mrow><annotation encoding="application/x-tex">P = V \cdot I = I^2 R = \frac{V^2}{R}</annotation></semantics></math></div></span></div>
 <p>En alterna se usan valores eficaces (RMS), los que dan la misma potencia que una corriente directa. Todo este curso usa valores RMS.</p>
@@ -123,7 +123,7 @@ canvas{max-width:100%}
 <ol><li><p>2π = 6.283</p></li><li><p>6.283 × 433 920 000 Hz = 2 726 000 000</p></li><li><p>× 0.000 000 010 H (10 nH) = <strong>27.3 Ω</strong></p></li></ol>
 <div class="scroll"><table><thead><tr><th>Componente</th><th>A 315 MHz</th><th>A 433.92 MHz</th><th>Qué pasa al subir la frecuencia</th></tr></thead><tbody><tr><td>Bobina 10 nH</td><td>19.8 Ω</td><td>27.3 Ω</td><td>Sube</td></tr><tr><td>Capacitor 10 pF</td><td>50.5 Ω</td><td>36.7 Ω</td><td>Baja</td></tr></tbody></table></div>
 <p>(Todos calculados con las dos fórmulas de arriba.)</p>
-<p><strong>Desfase de 90°.</strong> En una resistencia, voltaje y corriente suben y bajan juntos (0°). En una bobina la corriente va 90° atrasada del voltaje; en un capacitor va 90° adelantada. Ese desfase es justo lo que hace que la energía vaya y vuelva sin consumirse: durante medio ciclo el componente toma energía, durante el otro medio la regresa.</p>
+<p><strong>Desfase de 90°.</strong> En una resistencia, voltaje y corriente suben y bajan juntos (0°). En una bobina la corriente va 90° atrasada del voltaje; en un capacitor va 90° adelantada. Ese desfase es justo lo que hace que la energía vaya y vuelva sin consumirse: durante un cuarto de ciclo el componente toma energía y durante el siguiente la regresa, dos veces por ciclo.</p>
 <h3 id="21-componentes-reales-y-el-factor-q">2.1 Componentes reales y el factor Q</h3>
 <p>Una bobina ideal solo tiene reactancia: guarda energía y la devuelve completa. Una bobina real además tiene un poco de resistencia en su alambre, y esa parte convierte energía en calor. Un capacitor real tiene lo mismo, aunque mucho menor.</p>
 <p><strong>El factor Q es la calificación de qué tan pura es la pieza:</strong> compara lo que hace bien (guardar y devolver) contra lo que hace mal (calentar):</p>
@@ -142,7 +142,7 @@ canvas{max-width:100%}
 <p class="steps" id="x-st"></p></div>
 <h2 id="c3">3. Impedancia: Z = R + jX</h2>
 <p>La impedancia (impedance) describe cualquier carga en alterna (&quot;carga&quot; es lo que conectas al final de un circuito o cable: una resistencia, una bobina, una antena) con dos números: cuánto consume (R) y cuánto guarda y devuelve (X).</p>
-<p><strong>Qué significa la j.</strong> R y X no se pueden sumar como números normales porque la corriente en R y en X está desfasada 90° (capítulo 2). La j es una etiqueta que dice &quot;esta parte va a 90°&quot;. Se escribe Z = R + jX y se lee &quot;R ohms que consumen más X ohms que guardan&quot;.</p>
+<p><strong>Qué significa la j.</strong> R y X no se pueden sumar como números normales porque sus voltajes están desfasados 90°: en serie la corriente es la misma en las dos, pero el voltaje en R va junto con ella y el de X va adelantado o atrasado 90° (capítulo 2). La j es una etiqueta que dice &quot;esta parte va a 90°&quot;. Se escribe Z = R + jX y se lee &quot;R ohms que consumen más X ohms que guardan&quot;.</p>
 <ul><li><p><strong>X positiva:</strong> se comporta como bobina (inductiva).</p></li><li><p><strong>X negativa:</strong> se comporta como capacitor (capacitiva).</p></li><li><p><strong>X = 0:</strong> se comporta como una resistencia pura.</p></li></ul>
 <p><strong>Elementos en serie: se suman R con R y X con X.</strong> La X de un capacitor se escribe negativa.</p>
 <p>Ejemplo calculado a 433.92 MHz, usando los valores del capítulo 2:</p>
