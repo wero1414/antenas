@@ -205,10 +205,10 @@ $('m-st').textContent=`1. Q = √(50 ÷ ${R} − 1) = ${fmt(Q,2)}\n2. X serie = 
 ['m-r','m-f','m-q'].forEach(i=>$(i).addEventListener('input',up));up()}
 
 /* link budget */
-{const up=()=>{const v=i=>+$(i).value;const f=v('k-f'),dk=v('k-d')/1000;if(!(f>0&&dk>0))return;const fs=20*Math.log10(dk)+20*Math.log10(f)+32.44;const pr=v('k-pt')+v('k-gt')+v('k-gr')-v('k-lc')-fs;const mg=pr-v('k-s');
-const allow=v('k-pt')+v('k-gt')+v('k-gr')-v('k-lc')-v('k-s');const rg=10**((allow-32.44-20*Math.log10(f))/20)*1000;
+{const up=()=>{const v=i=>+$(i).value;const f=v('k-f'),dk=v('k-d')/1000;if(!(f>0&&dk>0))return;const fs=20*Math.log10(dk)+20*Math.log10(f)+32.45;const pr=v('k-pt')+v('k-gt')+v('k-gr')-v('k-lc')-fs;const mg=pr-v('k-s');
+const allow=v('k-pt')+v('k-gt')+v('k-gr')-v('k-lc')-v('k-s');const rg=10**((allow-32.45-20*Math.log10(f))/20)*1000;
 $('k-fs').textContent=fmt(fs,1)+' dB';$('k-pr').textContent=fmt(pr,1)+' dBm';$('k-mg').textContent=fmt(mg,1)+' dB';$('k-rg').textContent=rg>=1000?fmt(rg/1000,1)+' km':fmt(rg,0)+' m';
-$('k-st').textContent=`FSPL = 20·log10(${fmt(dk,3)} km) + 20·log10(${f} MHz) + 32.44 = ${fmt(fs,1)} dB\nRecibida = ${v('k-pt')} + ${v('k-gt')} + ${v('k-gr')} − ${v('k-lc')} − ${fmt(fs,1)} = ${fmt(pr,1)} dBm\nEl alcance es en espacio libre, sin margen; en la vida real deja 10 a 20 dB de margen.`};
+$('k-st').textContent=`FSPL = 20·log10(${fmt(dk,3)} km) + 20·log10(${f} MHz) + 32.45 = ${fmt(fs,1)} dB\nRecibida = ${v('k-pt')} + ${v('k-gt')} + ${v('k-gr')} − ${v('k-lc')} − ${fmt(fs,1)} = ${fmt(pr,1)} dBm\nEl alcance es en espacio libre, sin margen; en la vida real deja 10 a 20 dB de margen.`};
 document.querySelectorAll('#lab-k input').forEach(i=>i.addEventListener('input',up));up()}
 
 /* diagrams zoom + chapter nav */
