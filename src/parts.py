@@ -619,8 +619,8 @@ const s11=z=>{const nr=z[0]-50,dr=z[0]+50,d=dr*dr+z[1]*z[1];return 10*Math.log10
    st+=tilt>0?`Desde ${fmt(H,0)} m de altura el centro del haz toca el suelo a ${g(tilt)}; el borde de arriba (−3 dB) a ${g(up)} y el de abajo a ${g(dn)}. Suelo plano, sin curvatura de la Tierra.`:'Con el haz horizontal o hacia arriba no toca el suelo: inclínalo hacia abajo (ángulo positivo).'}
   else st+=N>1?`Aproximación ${fmt(50.8/(N*d),1)}° = 50.8° · λ/(N·d) para amplitudes iguales al frente; el ancho crece al apuntar de lado (÷ cos ψ0).`:'Con una sola antena no hay arreglo: es su patrón propio.';
   $('ar-st').textContent=st;
-  const lam=299792458/f,ph=[];for(let n=0;n<Math.min(N,8);n++){const deg=((n*beta*180/Math.PI)%360+360)%360;ph.push(`#${n+1}: ${fmt(deg,0)}° → +${fmt(deg/360*lam*0.66*1000,1)} mm de RG-58`)}
-  $('ar-ph').textContent=N>1?`Desfase de cada antena y cable extra (VF 0.66, a ${fmt(f/1e6,2)} MHz): `+ph.join(' · ')+(N>8?' · …':'')+`. Amplitudes relativas: ${a.slice(0,8).map(x=>fmt(x/Math.max(...a),2)).join(', ')}${N>8?'…':''}.`:'';
+  const lam=299792458/f,ph=[];for(let n=0;n<Math.min(N,8);n++){const deg=((Math.round(n*3600*d*Math.sin(ang*Math.PI/180))/10)%360+360)%360;ph.push(`#${n+1}: ${fmt(deg,0)}° → +${fmt(deg/360*lam*0.66*1000,1)} mm de RG-58`)}
+  $('ar-ph').textContent=N>1?`Atraso de cada antena y cable extra (la #1 es la de ${mode==='tilt'?'arriba':'la izquierda'}; VF 0.66, a ${fmt(f/1e6,2)} MHz): `+ph.join(' · ')+(N>8?' · …':'')+`. Amplitudes relativas: ${a.slice(0,8).map(x=>fmt(x/Math.max(...a),2)).join(', ')}${N>8?'…':''}.`:'';
   // draw
   const [c,W,Hh]=fit(cv),cx=W/2,cy=Hh/2,R=Math.min(W,Hh)/2-18,rr=v=>Math.max(0,(db(v)+30)/30)*R;
   c.clearRect(0,0,W,Hh);c.strokeStyle=col('--line');c.fillStyle=col('--mut');c.font='11px Red Hat Text,sans-serif';
