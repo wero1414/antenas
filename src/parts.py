@@ -199,7 +199,7 @@ lines:()=>{const loss=+$('h-l').value;return[{pts:Hs.map(p=>[p[0],p[3]]),c:'var(
 ['h-h','h-l'].forEach(k=>$(k).addEventListener('input',()=>{up();d()}));up()}
 
 /* L match */
-{const up=()=>{const R=+$('m-r').value,f=+$('m-f').value*1e6,Qc=+$('m-q').value;if(!(R>0&&R<50&&f>0))return;const Q=Math.sqrt(50/R-1),Xs=Q*R,Xp=50/Q,L=Xs/(TAU*f),Cp=1/(TAU*f*Xp),e=R/(R+Xs/Qc);
+{const up=()=>{const R=+$('m-r').value,f=+$('m-f').value*1e6,Qc=+$('m-q').value;if(!(R>0&&R<50&&f>0)){['m-qn','m-l','m-c','m-e'].forEach(i=>$(i).textContent='—');$('m-st').textContent='Esta red es para antenas de menos de 50 Ω. Con más de 50, el capacitor va del lado de la antena.';return}const Q=Math.sqrt(50/R-1),Xs=Q*R,Xp=50/Q,L=Xs/(TAU*f),Cp=1/(TAU*f*Xp),e=R/(R+Xs/Qc);
 $('m-qn').textContent=fmt(Q,2);$('m-l').textContent=fmt(L*1e9,2)+' nH';$('m-c').textContent=fmt(Cp*1e12,1)+' pF';$('m-e').textContent=fmt(e*100,0)+' %';
 $('m-st').textContent=`1. Q = √(50 ÷ ${R} − 1) = ${fmt(Q,2)}\n2. X serie = Q × R = ${fmt(Xs,2)} Ω → L = X ÷ 2πf = ${fmt(L*1e9,2)} nH\n3. X paralelo = 50 ÷ Q = ${fmt(Xp,2)} Ω → C = 1 ÷ (2πf × X) = ${fmt(Cp*1e12,1)} pF\n4. Pérdida de la bobina = ${fmt(Xs,2)} ÷ ${Qc} = ${fmt(Xs/Qc,2)} Ω → eficiencia = ${R} ÷ ${fmt(R+Xs/Qc,2)} = ${fmt(e*100,0)} %`};
 ['m-r','m-f','m-q'].forEach(i=>$(i).addEventListener('input',up));up()}
