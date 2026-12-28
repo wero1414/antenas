@@ -388,7 +388,7 @@ const ui=()=>{const s=st();$('rf-hv').textContent=pl==='none'?'—':fmt(s.h*100,
  let m='';if(pl==='none')m='Sin placa el dipolo radia igual hacia el frente y hacia atrás: 2.2 dBi en los dos lados.';
  else if(pl==='box')m='La placa de 32 cm es más corta que el dipolo, que mide 35.8 cm de punta a punta. La onda le da la vuelta por los bordes: atrás llega, a lo mucho, unos 8 dB menos que al frente, y a 2 cm llega más atrás que al frente. Para que funcione como espejo, la placa tiene que ser más grande que la antena.';
  else m='La placa de 60 cm es más grande que el dipolo: funciona como espejo. Atrás llega entre 9 y 22 dB menos que al frente, según la distancia.';
- if(pl!=='none'&&s.h<0.05)m+=' Muy cerca de la placa, la R baja a pocos ohms (la imagen cancela la corriente). El FS1000A ya no le puede entregar potencia: mira cómo cae la potencia que acepta.';
+ if(pl!=='none'&&s.h<0.05)m+=' Muy cerca de la placa, la R baja a pocos ohms (la imagen cancela el campo). El FS1000A ya no le puede entregar potencia: mira cómo cae la potencia que acepta.';
  $('rf-msg').textContent=m;drawP()};
 const drawG=()=>{const W=cv.clientWidth,H=cv.clientHeight,s=st(),ink=col('--ink'),acc=col('--acc'),mut=col('--mut'),blu=col('--blu');c.clearRect(0,0,W,H);
  const sc=(W-40)/0.62,cx=W/2,py=H*0.62,dy=py-(pl==='none'?0.1:s.h)*sc*0.9;
